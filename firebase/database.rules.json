@@ -4,12 +4,13 @@
     ".write": false,
 
     // ============================================================================
-    // LUDOTECA CONDIVISA: quali giochi compaiono in .../condivisa/
-    // radice: ludoteca/condivisi/<repository> = true / false
-    // la legge chiunque (la pagina è pubblica), la cambia solo il proprietario entrato con Google
+    // LUDOTECA: le scelte del proprietario, fatte con le spunte sulle schede
+    // radice: ludoteca/condivisi/<repository> = true / false  (compare nella ludoteca condivisa)
+    //         ludoteca/smartphone/<repository> = true / false (si gioca da cellulare)
+    // le legge chiunque (la pagina è pubblica), le cambia solo il proprietario entrato con Google
     // ============================================================================
     "ludoteca": {
-      "condivisi": {
+      "$elenco": {
         ".read": true,
         ".write": "auth != null && auth.token.email === 'tannoiser2@gmail.com' && auth.token.email_verified === true",
         "$repo": {

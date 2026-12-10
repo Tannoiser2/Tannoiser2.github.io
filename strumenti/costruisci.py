@@ -298,6 +298,7 @@ def scheda(r, out):
             "sottotitolo": s.get("sottotitolo", ""),
             "descrizione": s.get("descrizione", ""),
             "online": bool(s.get("online", False)),
+            "smartphone": bool(s.get("smartphone", False)),  # si gioca da cellulare (anche con la spunta nella ludoteca)
             "sezione": "originale" if s.get("sezione") == "originale" else "conversione",
             "ordine": numero(s.get("ordine")),
             "gioca": s.get("gioca") or indirizzo(nome, r.get("private")),
