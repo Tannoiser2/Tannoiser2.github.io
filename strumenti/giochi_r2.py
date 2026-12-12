@@ -63,7 +63,7 @@ def ricostruisci(repo):
 
 
 def wrangler(*args):
-    r = subprocess.run(["npx", "--yes", "wrangler@3", *args], cwd=RADICE, capture_output=True, env=dict(os.environ, CI="1"))
+    r = subprocess.run(["npx", "--yes", "wrangler@4", *args], cwd=RADICE, capture_output=True, env=dict(os.environ, CI="1"))
     return r.returncode, r.stdout, r.stderr.decode("utf-8", "replace")
 
 
