@@ -37,6 +37,27 @@ TIPI = {".wasm": "application/wasm", ".pck": "application/octet-stream", ".js": 
         ".html": "text/html; charset=utf-8", ".json": "application/json", ".webp": "image/webp"}
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None
+
+
+def scarica_pacchetto(url):
+    """Gli artefatti GitHub rimandano a un indirizzo di archiviazione già firmato: va aperto SENZA la chiave
+    GitHub, che quel server rifiuta (401)."""
+    req = urllib.request.Request(url, headers={"Authorization": "Bearer " + GH, "Accept": "application/vnd.github+json",
+                                               "User-Agent": "ludoteca"})
+    try:
+        with urllib.request.build_opener(_NoRedirect).open(req, timeout=300) as r:
+            return r.read()
+    except urllib.error.HTTPError as e:
+        if e.code not in (301, 302, 303, 307, 308):
+            raise
+        dove = e.headers["Location"]
+    with urllib.request.urlopen(urllib.request.Request(dove, headers={"User-Agent": "ludoteca"}), timeout=600) as r:
+        return r.read()
+
+
 def gh(url, raw=False, dati=None):
     req = urllib.request.Request(url if url.startswith("http") else "https://api.github.com" + url,
                                  data=json.dumps(dati).encode() if dati is not None else None,
@@ -136,7 +157,7 @@ def pubblica(nome, art, sha, vecchio):
     s = slug(nome)
     lavoro = tempfile.mkdtemp()
     try:
-        z = zipfile.ZipFile(io.BytesIO(gh(art["archive_download_url"], raw=True)))
+        z = zipfile.ZipFile(io.BytesIO(scarica_pacchetto(art["archive_download_url"])))
         with z.open("artifact.tar") as t, tarfile.open(fileobj=t) as tar:
             tar.extractall(lavoro, filter="data")
         file = []
