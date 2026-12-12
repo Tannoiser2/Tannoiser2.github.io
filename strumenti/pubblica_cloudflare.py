@@ -18,7 +18,7 @@ Cosa fa, ogni volta (le operazioni già fatte vengono saltate):
 La protezione con email e codice (Cloudflare Access) copre tutto *.<dominio> e la configura la
 ludoteca con strumenti/accesso_cloudflare.py.
 """
-import json, os, shutil, subprocess, sys, tempfile, urllib.request, urllib.error
+import time, json, os, shutil, subprocess, sys, tempfile, urllib.request, urllib.error
 
 TOKEN = os.environ.get("CLOUDFLARE_API_TOKEN", "")
 CONTO = os.environ.get("CLOUDFLARE_ACCOUNT_ID", "")
@@ -43,14 +43,20 @@ def cf(metodo, percorso, dati=None, ok404=False):
     req = urllib.request.Request(API + percorso, method=metodo,
                                  data=json.dumps(dati).encode() if dati is not None else None,
                                  headers={"Authorization": "Bearer " + TOKEN, "Content-Type": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=60) as r:
-            return json.loads(r.read())
-    except urllib.error.HTTPError as e:
-        corpo = e.read().decode("utf-8", "replace")
-        if ok404 and e.code == 404:
-            return None
-        esci(f"Cloudflare {metodo} {percorso}: HTTP {e.code} {corpo[:800]}")
+    for tentativo in range(4):
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return json.loads(r.read())
+        except urllib.error.HTTPError as e:
+            corpo = e.read().decode("utf-8", "replace")
+            if ok404 and e.code == 404:
+                return None
+            # Cloudflare a volte risponde 500 «unknown error» e alla prova successiva va: si riprova
+            if e.code >= 500 and tentativo < 3:
+                avviso(f"Cloudflare {metodo} {percorso}: HTTP {e.code}, riprovo")
+                time.sleep(10 * (tentativo + 1))
+                continue
+            esci(f"Cloudflare {metodo} {percorso}: HTTP {e.code} {corpo[:800]}")
 
 
 # Cloudflare Pages accetta file fino a 25 MiB: quelli più grandi (index.wasm, index.pck dei giochi Godot)
