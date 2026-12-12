@@ -31,6 +31,8 @@ GH = os.environ.get("LUDOTECA_TOKEN", "")
 MAX = int(os.environ.get("MAX_GIOCHI") or 30)
 RICOSTRUZIONI = int(os.environ.get("RICOSTRUZIONI") or 20)
 BUCKET = "ludoteca-giochi"
+LIMITE_R2 = 290 * 2**20
+PEZZO_R2 = 200 * 2**20
 WORKER = "ludoteca-giochi"
 NON_GIOCHI = {"tannoiser2.github.io", "presenza", "gurps", "smoothieware", "cinebook-ai", "tabelle_materiali", "html_converter"}
 TIPI = {".wasm": "application/wasm", ".pck": "application/octet-stream", ".js": "text/javascript",
@@ -188,6 +190,30 @@ def pubblica(nome, art, sha, vecchio):
             for n in nomi:
                 file.append(os.path.relpath(os.path.join(radice, n), lavoro).replace(os.sep, "/"))
 
+        # wrangler carica al massimo 300 MiB per file: i più grandi (index.pck) vanno in pezzi «<file>.parteN»
+        # e il Worker li riunisce al volo quando il browser chiede il file
+        grandi = {}
+        for rel in list(file):
+            pieno = os.path.join(lavoro, rel)
+            dim = os.path.getsize(pieno)
+            if dim <= LIMITE_R2:
+                continue
+            tipo = TIPI.get(os.path.splitext(rel)[1].lower()) or mimetypes.guess_type(rel)[0] or "application/octet-stream"
+            n = 0
+            with open(pieno, "rb") as f:
+                while True:
+                    blocco = f.read(PEZZO_R2)
+                    if not blocco:
+                        break
+                    with open(f"{pieno}.parte{n}", "wb") as g:
+                        g.write(blocco)
+                    file.append(f"{rel}.parte{n}")
+                    n += 1
+            os.unlink(pieno)
+            file.remove(rel)
+            grandi[rel] = {"parti": n, "dim": dim, "tipo": tipo}
+            pc.avviso(f"R2: {nome}/{rel} ({dim // 2**20} MB) diviso in {n} pezzi")
+
         def uno(rel):
             tipo = TIPI.get(os.path.splitext(rel)[1].lower()) or mimetypes.guess_type(rel)[0] or "application/octet-stream"
             metti(f"{s}/{rel}", os.path.join(lavoro, rel), tipo)
@@ -198,7 +224,10 @@ def pubblica(nome, art, sha, vecchio):
             uno("index.html")
         for f in set((vecchio or {}).get("file", [])) - set(file):
             togli(f"{s}/{f}")
-        return {"repo": nome, "commit": sha, "file": sorted(file), "quando": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())}
+        voce = {"repo": nome, "commit": sha, "file": sorted(file), "quando": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime())}
+        if grandi:
+            voce["grandi"] = grandi
+        return voce
     finally:
         shutil.rmtree(lavoro, ignore_errors=True)
 

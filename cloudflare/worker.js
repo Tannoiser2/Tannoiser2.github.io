@@ -373,16 +373,30 @@ export default {
         if (a && a.giochi !== "tutti" && !(a.giochi || []).includes(gioco)) return nonAmmesso(gioco, dominio);
       }
       const lista = await giochi(env);
-      if (lista[gioco]) return servi(req, env, gioco, url);
+      if (lista[gioco]) return servi(req, env, gioco, url, lista[gioco].grandi || {});
     }
     return fetch(req); // la ludoteca, o un gioco pubblicato su Pages
   },
 };
 
-async function servi(req, env, gioco, url) {
+async function servi(req, env, gioco, url, grandi) {
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Metodo non ammesso", {status: 405});
   let p = decodeURIComponent(url.pathname);
   if (p.endsWith("/")) p += "index.html";
+  const g = grandi[p.slice(1)];
+  if (g) {  // file diviso in pezzi: si mandano uno dopo l'altro
+    const h = new Headers({"content-type": g.tipo, "content-length": String(g.dim), "cache-control": "public, max-age=300"});
+    if (req.method === "HEAD") return new Response(null, {headers: h});
+    const {readable, writable} = new FixedLengthStream(g.dim);
+    (async () => {
+      for (let i = 0; i < g.parti; i++) {
+        const o = await env.GIOCHI.get(`${gioco}${p}.parte${i}`);
+        if (!o) { await writable.abort("pezzo mancante"); return; }
+        await o.body.pipeTo(writable, {preventClose: i < g.parti - 1});
+      }
+    })();
+    return new Response(readable, {headers: h});
+  }
   let o = await env.GIOCHI.get(gioco + p, {onlyIf: req.headers, range: req.headers});
   if (!o && !p.split("/").pop().includes(".")) {
     o = await env.GIOCHI.get(gioco + p + "/index.html");
