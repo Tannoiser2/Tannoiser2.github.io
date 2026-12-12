@@ -128,13 +128,31 @@ def prepara():
     if not pc.cf("GET", f"/accounts/{pc.CONTO}/r2/buckets/{BUCKET}", ok404=True):
         pc.avviso("R2: creo il contenitore " + BUCKET)
         pc.cf("POST", f"/accounts/{pc.CONTO}/r2/buckets", {"name": BUCKET})
+    # chi entra: le email di cloudflare.json entrano ovunque; il proprietario gestisce le richieste
+    cj = json.load(open(os.path.join(RADICE, "cloudflare.json"), encoding="utf-8"))
+    liberi = sorted({e.strip().lower() for e in cj.get("accessi", []) if "@" in e})
+    proprietario = (cj.get("proprietario") or (cj.get("accessi") or [""])[0]).strip().lower()
+    try:
+        auth = pc.cf("GET", f"/accounts/{pc.CONTO}/access/organizations")["result"].get("auth_domain", "")
+    except SystemExit:
+        auth = ""
     conf = os.path.join(RADICE, "cloudflare", "wrangler.toml")
     with open(conf, "w") as f:
         f.write(f'''name = "{WORKER}"
 main = "worker.js"
 compatibility_date = "2024-09-23"
 workers_dev = false
-routes = [{{ pattern = "*.{pc.DOMINIO}/*", zone_name = "{pc.DOMINIO}" }}]
+routes = [
+  {{ pattern = "*.{pc.DOMINIO}/*", zone_name = "{pc.DOMINIO}" }},
+  {{ pattern = "{pc.DOMINIO}/*", zone_name = "{pc.DOMINIO}" }},
+]
+
+[vars]
+DOMINIO = "{pc.DOMINIO}"
+CONTO = "{pc.CONTO}"
+PROPRIETARIO = "{proprietario}"
+LIBERI = '{json.dumps(liberi)}'
+AUTH_DOMAIN = "{auth}"
 
 [[r2_buckets]]
 binding = "GIOCHI"
@@ -143,6 +161,11 @@ bucket_name = "{BUCKET}"
     rc, _, err = wrangler("deploy", "--config", conf)
     if rc != 0:
         pc.esci("Pubblicazione del Worker fallita: " + err[-500:])
+    # la chiave Cloudflare serve al Worker per aggiornare Access quando si accetta una richiesta
+    r = subprocess.run(["npx", "--yes", "wrangler@4", "secret", "put", "CF_TOKEN", "--config", conf], cwd=RADICE,
+                       input=pc.TOKEN.encode(), capture_output=True, env=dict(os.environ, CI="1"))
+    if r.returncode != 0:
+        pc.avviso("Worker: non riesco a salvare la chiave CF_TOKEN: " + r.stderr.decode("utf-8", "replace")[-300:])
     zid = pc.cf("GET", f"/zones?name={pc.DOMINIO}")["result"][0]["id"]
     if not pc.cf("GET", f"/zones/{zid}/dns_records?name=*.{pc.DOMINIO}")["result"]:
         pc.avviso("DNS: creo *." + pc.DOMINIO)

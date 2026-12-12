@@ -157,6 +157,8 @@ body.owner.wall .card.condiviso .wall-link::before{content:"";position:absolute;
 body.list .card.tel .mode.tel{display:inline}
 body.owner .share.stel.si{border-color:var(--ink);background:var(--local-bg);color:var(--ink)}
 body.owner .share.stel input{accent-color:var(--ink)}
+.richieste{margin-left:12px;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:600;letter-spacing:0;text-transform:none}
+.richieste.zero{background:var(--local-bg);color:var(--ink)}
 .ownerbar{display:none}
 body.owner #pgestisci{display:none}
 body.owner .ownerbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:16px 0 0;padding:10px 14px;border:1px solid var(--online);background:var(--online-bg);color:var(--online);border-radius:12px;font-size:14px}
@@ -171,7 +173,7 @@ footer p{margin:0 0 6px;max-width:760px}
 <header>
   <div class="wrap head">
     <div>
-      <p class="kicker">Giochi da tavolo · versioni digitali</p>
+      <p class="kicker">Giochi da tavolo · versioni digitali<a class="richieste hidden" id="richieste" href="/richieste"></a></p>
       <h1>La ludoteca digitale</h1>
       <p class="lede">I giochi da tavolo che ho convertito in digitale. Si aprono nel browser, senza installare niente; quelli con il bollino verde si giocano anche online con gli amici, con il codice della stanza.</p>
     </div>
@@ -482,6 +484,16 @@ if (!SOLO_CONV) {
   document.getElementById("esci").addEventListener("click", () => fbAuth && fbAuth.signOut());
   let ricordato = false; try { ricordato = localStorage.getItem("ludoteca-proprietario") === "1"; } catch (e) {}
   if (ricordato) caricaFirebase().catch(() => {});
+}
+// sulla ludoteca privata: al proprietario il numero delle richieste di ingresso in attesa (pagina /richieste)
+if (/(^|\.)ludoteca-digitale\.com$/.test(location.hostname)) {
+  fetch("/richieste/conteggio", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || typeof d.n !== "number") return;
+    const a = document.getElementById("richieste");
+    a.textContent = d.n ? `Richieste: ${d.n}` : "Richieste";
+    a.classList.toggle("zero", !d.n);
+    a.classList.remove("hidden");
+  }).catch(() => {});
 }
 function alertino(t){ const p = document.getElementById("pgestisci"); if (p) p.insertAdjacentHTML("beforeend", `<span> · ${esc(t)}</span>`); }
 </script>

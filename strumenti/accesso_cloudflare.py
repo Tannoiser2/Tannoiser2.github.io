@@ -16,6 +16,8 @@ from pubblica_cloudflare import cf, TOKEN, CONTO, avviso  # noqa: E402
 QUI = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOME_APP = "Ludoteca"
 NOME_IDP = "Codice via email"
+NOME_APP_RICHIESTA = "Ludoteca richieste"
+REGOLA_RICHIESTE = "Ammessi dalle richieste"
 
 
 def main():
@@ -51,14 +53,35 @@ def main():
         avviso("Access: creo l'applicazione Ludoteca")
         aid = cf("POST", f"/accounts/{CONTO}/access/apps", app)["result"]["id"]
 
-    politiche = cf("GET", f"/accounts/{CONTO}/access/apps/{aid}/policies")["result"]
-    if politiche:
-        cf("PUT", f"/accounts/{CONTO}/access/apps/{aid}/policies/{politiche[0]['id']}", criterio)
-        for p in politiche[1:]:
-            cf("DELETE", f"/accounts/{CONTO}/access/apps/{aid}/policies/{p['id']}")
+    # la regola «Ammessi dalle richieste» la gestisce il Worker (pagina /richieste): qui non si tocca
+    politiche = [p for p in cf("GET", f"/accounts/{CONTO}/access/apps/{aid}/policies")["result"]
+                 if p.get("name") != REGOLA_RICHIESTE]
+    mia = next((p for p in politiche if p.get("name") == criterio["name"]), politiche[0] if politiche else None)
+    if mia:
+        cf("PUT", f"/accounts/{CONTO}/access/apps/{aid}/policies/{mia['id']}", criterio)
     else:
         cf("POST", f"/accounts/{CONTO}/access/apps/{aid}/policies", criterio)
-    avviso(f"Access: {dominio} e *.{dominio} aperti a {len(email)} email")
+    for p in politiche:
+        if mia and p["id"] != mia["id"]:
+            cf("DELETE", f"/accounts/{CONTO}/access/apps/{aid}/policies/{p['id']}")
+    avviso(f"Access: {dominio} e *.{dominio} aperti a {len(email)} email (più quelle accettate dalle richieste)")
+
+    # la pagina per chiedere di entrare (<dominio>/richiesta) è aperta a tutti
+    app_r = {"name": NOME_APP_RICHIESTA, "type": "self_hosted", "domain": f"{dominio}/richiesta",
+             "self_hosted_domains": [f"{dominio}/richiesta"], "session_duration": "24h", "app_launcher_visible": False}
+    tutti = {"name": "Tutti", "decision": "bypass", "precedence": 1, "include": [{"everyone": {}}]}
+    esistenti = [a for a in cf("GET", f"/accounts/{CONTO}/access/apps")["result"] if a.get("name") == NOME_APP_RICHIESTA]
+    if esistenti:
+        rid = esistenti[0]["id"]
+        cf("PUT", f"/accounts/{CONTO}/access/apps/{rid}", app_r)
+    else:
+        avviso(f"Access: apro a tutti la pagina {dominio}/richiesta")
+        rid = cf("POST", f"/accounts/{CONTO}/access/apps", app_r)["result"]["id"]
+    pr = cf("GET", f"/accounts/{CONTO}/access/apps/{rid}/policies")["result"]
+    if pr:
+        cf("PUT", f"/accounts/{CONTO}/access/apps/{rid}/policies/{pr[0]['id']}", tutti)
+    else:
+        cf("POST", f"/accounts/{CONTO}/access/apps/{rid}/policies", tutti)
 
 
 if __name__ == "__main__":
