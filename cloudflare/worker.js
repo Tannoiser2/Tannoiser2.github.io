@@ -349,6 +349,15 @@ export default {
       if (req.method === "POST") return postRichiesta(req, env);
       return paginaRichiesta();
     }
+    // chi sono e quali giochi posso aprire: la pagina della ludoteca mostra solo quelli
+    if (apex && url.pathname === "/_io") {
+      const email = await emailVerificata(req, env).catch(() => null);
+      if (!email) return json({email: null}, 401);
+      const prop = email === proprietario(env);
+      if (prop || liberi(env).includes(email)) return json({email, proprietario: prop, giochi: "tutti"});
+      const a = (await ammessi(env))[email];
+      return json({email, proprietario: false, giochi: a ? a.giochi : []});
+    }
     if (apex && url.pathname.startsWith("/richieste")) {
       const email = await emailVerificata(req, env).catch(() => null);
       if (!email || email !== proprietario(env)) {

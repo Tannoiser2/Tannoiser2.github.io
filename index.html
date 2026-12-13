@@ -159,6 +159,8 @@ body.owner .share.stel.si{border-color:var(--ink);background:var(--local-bg);col
 body.owner .share.stel input{accent-color:var(--ink)}
 .richieste{margin-left:12px;padding:2px 10px;border-radius:999px;background:var(--accent);color:var(--accent-ink);text-decoration:none;font-weight:600;letter-spacing:0;text-transform:none}
 .richieste.zero{background:var(--local-bg);color:var(--ink)}
+.chisei{margin:0 0 6px;font-size:13.5px;color:var(--muted)}
+.chisei a{color:inherit}
 .ownerbar{display:none}
 body.owner #pgestisci{display:none}
 body.owner .ownerbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:16px 0 0;padding:10px 14px;border:1px solid var(--online);background:var(--online-bg);color:var(--online);border-radius:12px;font-size:14px}
@@ -174,6 +176,7 @@ footer p{margin:0 0 6px;max-width:760px}
   <div class="wrap head">
     <div>
       <p class="kicker">Giochi da tavolo · versioni digitali<a class="richieste hidden" id="richieste" href="/richieste"></a></p>
+      <p class="chisei hidden" id="chisei"><span id="chiemail"></span> · <a href="/cdn-cgi/access/logout">Esci</a></p>
       <h1>La ludoteca digitale</h1>
       <p class="lede">I giochi da tavolo che ho convertito in digitale. Si aprono nel browser, senza installare niente; quelli con il bollino verde si giocano anche online con gli amici, con il codice della stanza.</p>
     </div>
@@ -401,7 +404,16 @@ fetch("stato.json", {cache: "no-cache"}).then(r => r.json()).then(st => {
 
 const MESI = ["gen", "feb", "mar", "apr", "mag", "giu", "lug", "ago", "set", "ott", "nov", "dic"];
 const data = d => { const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(d || ""); return m ? `${+m[3]} ${MESI[+m[2] - 1]}` : ""; };
-Promise.all([fetch("giochi.json", {cache: "no-cache"}).then(r => r.json()), leggiScelte()]).then(([all]) => {
+// sulla ludoteca privata: chi è entrato e quali giochi può aprire (gli ammessi dalle richieste vedono solo i loro)
+const PRIVATA = /(^|\.)ludoteca-digitale\.com$/.test(location.hostname);
+const slugRepo = r => String(r).toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/^-+|-+$/g, "");
+const leggiIo = () => PRIVATA ? fetch("/_io", {cache: "no-store"}).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+Promise.all([fetch("giochi.json", {cache: "no-cache"}).then(r => r.json()), leggiScelte(), leggiIo()]).then(([all, , io]) => {
+  if (io && io.email) {
+    document.getElementById("chiemail").textContent = "Sei entrato come " + io.email;
+    document.getElementById("chisei").classList.remove("hidden");
+    if (Array.isArray(io.giochi)) all = all.filter(g => io.giochi.includes(slugRepo(g.repo)));
+  }
   if (SOLO_CONV) all = all.filter(condiviso);
   tutti = all;
   all.forEach(g => schede.set(g.repo, card(g)));
@@ -486,7 +498,7 @@ if (!SOLO_CONV) {
   if (ricordato) caricaFirebase().catch(() => {});
 }
 // sulla ludoteca privata: al proprietario il numero delle richieste di ingresso in attesa (pagina /richieste)
-if (/(^|\.)ludoteca-digitale\.com$/.test(location.hostname)) {
+if (PRIVATA) {
   fetch("/richieste/conteggio", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(d => {
     if (!d || typeof d.n !== "number") return;
     const a = document.getElementById("richieste");
