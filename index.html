@@ -7,7 +7,7 @@
 <meta name="description" content="Giochi da tavolo convertiti in digitale da Stefano: si giocano nel browser, alcuni anche online con gli amici.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#f3eee4; --paper:#fbf8f2; --ink:#1f1a14; --muted:#6b6256; --line:#ddd3c2;
@@ -161,6 +161,56 @@ body.owner .share.stel input{accent-color:var(--ink)}
 .richieste.zero{background:var(--local-bg);color:var(--ink)}
 .chisei{margin:0 0 6px;font-size:13.5px;color:var(--muted)}
 .chisei a{color:inherit}
+
+/* ===== vista a libreria: i giochi come scatole di taglio su scaffali di legno, in stile fantasy ===== */
+.spine{display:none}
+body.libreria{--legno-scuro:#2a170c;--legno:#5b3417;--legno-chiaro:#8a5428;--oro:#d9b25f;--oro-scuro:#8f6a24}
+body.libreria .gruppo{position:relative;margin:34px 0 0;padding:58px 26px 0;border-radius:18px 18px 6px 6px;
+  background:
+    radial-gradient(ellipse at 50% -10%,rgba(255,196,110,.30),transparent 60%),
+    repeating-linear-gradient(90deg,rgba(0,0,0,.18) 0 2px,transparent 2px 9px,rgba(255,255,255,.03) 9px 11px,transparent 11px 23px),
+    linear-gradient(180deg,#24140a,#1a0e06);
+  box-shadow:inset 0 0 0 3px var(--oro-scuro),inset 0 0 0 16px var(--legno),inset 0 0 0 18px var(--oro-scuro),
+    inset 0 30px 60px rgba(0,0,0,.6),0 14px 30px rgba(0,0,0,.35)}
+body.libreria .gruppo::before{content:"";position:absolute;left:-8px;right:-8px;top:-14px;height:34px;border-radius:14px 14px 4px 4px;
+  background:radial-gradient(circle at 50% 120%,var(--oro) 0 9px,transparent 10px),
+    linear-gradient(180deg,var(--legno-chiaro),var(--legno) 55%,var(--legno-scuro));
+  box-shadow:0 3px 0 var(--oro-scuro),0 6px 12px rgba(0,0,0,.4)}
+body.libreria .gruppo h2{position:absolute;top:22px;left:50%;transform:translateX(-50%);margin:0;padding:5px 22px 6px;white-space:nowrap;max-width:calc(100% - 60px);overflow:hidden;text-overflow:ellipsis;
+  font-family:Cinzel,Georgia,serif;font-size:17px;letter-spacing:.08em;color:#2b1a06;border-radius:6px;z-index:2;
+  background:linear-gradient(180deg,#f3d98d,#c99a3e 55%,#a87a28);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 2px 6px rgba(0,0,0,.5)}
+body.libreria .gruppo h2 .n{color:#4a3110;font-family:Cinzel,Georgia,serif}
+body.libreria .gruppo .sub{display:none}
+body.libreria .grid{display:flex;flex-wrap:wrap;align-items:flex-end;columns:auto;gap:0;padding:0 4px 0;
+  background:repeating-linear-gradient(180deg,transparent 0 226px,#3b2110 226px,var(--legno-chiaro) 228px,var(--legno) 236px,var(--legno-scuro) 250px)}
+body.libreria .grid .card{display:flex;flex-direction:row;align-items:flex-end;height:250px;padding:0 0 24px;margin:0 1px;background:none;border:0;box-shadow:none;border-radius:0;overflow:visible}
+body.libreria .card>*:not(.spine){display:none!important}
+body.libreria .spine{display:flex;position:relative;width:var(--w);height:var(--h);border-radius:3px 3px 1px 1px;text-decoration:none;cursor:pointer;
+  background:linear-gradient(90deg,rgba(0,0,0,.55),rgba(0,0,0,.08) 18%,rgba(255,255,255,.10) 50%,rgba(0,0,0,.12) 82%,rgba(0,0,0,.6)),
+    linear-gradient(rgba(0,0,0,.35),rgba(0,0,0,.35)),var(--img,none) center/cover,hsl(var(--hue) 45% 28%);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),inset 0 6px 0 -3px var(--oro),inset 0 -6px 0 -3px var(--oro),2px 0 3px rgba(0,0,0,.45);
+  transition:transform .18s ease,box-shadow .18s ease}
+body.libreria .spine .st{writing-mode:vertical-rl;margin:auto;max-height:calc(100% - 26px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:Cinzel,Georgia,serif;font-weight:700;font-size:clamp(11px,calc(var(--w) * .32),16px);letter-spacing:.04em;color:#f6e3ad;
+  text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.8);background:rgba(20,10,3,.55);padding:8px 3px;border-radius:3px}
+body.libreria .spine .gem{position:absolute;top:7px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#c8ffe4,#1fa36f 60%,#0b4d33);box-shadow:0 0 6px #3ef0a5}
+body.libreria .spine:hover,body.libreria .spine:focus-visible{transform:translateY(-12px) rotate(-1.5deg);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),inset 0 6px 0 -3px var(--oro),inset 0 -6px 0 -3px var(--oro),0 10px 16px rgba(0,0,0,.6),0 0 14px rgba(255,200,110,.35);outline:none;z-index:3}
+body.libreria .empty{color:var(--muted)}
+@media (max-width:700px){body.libreria .gruppo{padding:54px 14px 0}body.libreria .gruppo h2{font-size:14px}}
+/* la scheda del gioco tolto dallo scaffale */
+#scaffale{border:0;padding:0;border-radius:14px;max-width:min(560px,calc(100vw - 32px));width:100%;background:#1f130a;color:#f3e6c8;box-shadow:0 0 0 3px #8f6a24,0 30px 60px rgba(0,0,0,.6)}
+#scaffale::backdrop{background:rgba(10,6,2,.7)}
+#scaffale .in{display:flex;gap:18px;padding:20px;flex-wrap:wrap}
+#scaffale img{width:160px;max-width:40%;height:auto;border-radius:6px;box-shadow:0 6px 16px rgba(0,0,0,.6);align-self:flex-start}
+#scaffale .tx{flex:1 1 220px;min-width:0}
+#scaffale h3{font-family:Cinzel,Georgia,serif;font-size:22px;margin:0 0 4px;color:#f3d98d}
+#scaffale p{margin:0 0 10px;font-size:14.5px;line-height:1.5}
+#scaffale .orig,#scaffale .facts{color:#c8b48c}
+#scaffale .facts span{margin-right:10px;background:none;border:0;padding:0;color:#c8b48c}
+#scaffale .facts b{color:#f3e6c8}
+#scaffale .az{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#scaffale .az a,#scaffale .az button{font:inherit;font-weight:600;font-size:14px;padding:8px 14px;border-radius:9px;border:1px solid #8f6a24;background:none;color:#f3e6c8;text-decoration:none;cursor:pointer}
+#scaffale .az a.gioca{background:linear-gradient(180deg,#f3d98d,#c99a3e);color:#2b1a06;border-color:#c99a3e}
 .ownerbar{display:none}
 body.owner #pgestisci{display:none}
 body.owner .ownerbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:16px 0 0;padding:10px 14px;border:1px solid var(--online);background:var(--online-bg);color:var(--online);border-radius:12px;font-size:14px}
@@ -211,6 +261,7 @@ footer p{margin:0 0 6px;max-width:760px}
       <div class="view" role="group" aria-label="Vista">
         <button type="button" data-v="grid" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>Copertine</button>
         <button type="button" data-v="wall" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>Muro</button>
+        <button type="button" data-v="libreria" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21h18M3 11h18"/><path d="M5 11V4M8 11V6M11 11V3M15 21v-7M18 21v-5M6 21v-6"/></svg>Libreria</button>
         <button type="button" data-v="list" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="5" height="6" rx="1"/><path d="M11 6h10M11 9h6"/><rect x="3" y="14" width="5" height="6" rx="1"/><path d="M11 16h10M11 19h6"/></svg>Elenco</button>
       </div>
     </div>
@@ -223,6 +274,7 @@ footer p{margin:0 0 6px;max-width:760px}
     <div class="strip" id="strip"></div>
   </section>
   <div class="ownerbar" id="ownerbar"><span class="msg" id="ownermsg"></span><a href="condivisa/" target="_blank" rel="noopener">Apri la ludoteca condivisa</a><button type="button" id="esci">Esci</button></div>
+  <dialog id="scaffale" aria-label="Scheda del gioco"><div class="in"></div></dialog>
   <p class="empty hidden" id="empty">Nessun gioco con questi filtri.</p>
 
   <div id="gruppi-box"></div>
@@ -263,7 +315,12 @@ function card(g){
   el.className = "card";
   el.dataset.mode = g.online ? "online" : "local";
   el.dataset.genres = JSON.stringify(g.generi || []);
+  const h = [...String(g.repo)].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
+  const larg = Math.round(30 + Math.min(5, (g.bgg && g.bgg.peso) || 2.5) * 8 + h % 9);
+  const alt = 165 + h % 50;
   el.innerHTML = `
+    <a class="spine" href="${esc(g.gioca)}" data-repo="${esc(g.repo)}" title="${esc(g.titolo)}" aria-label="${esc(g.titolo)}"
+       style="--w:${larg}px;--h:${alt}px;--hue:${h % 360};${g.img ? `--img:url('${esc(g.img)}');` : ""}">${g.online ? '<span class="gem"></span>' : ""}<span class="st">${esc(g.titolo)}</span></a>
     <a class="wall-link" href="${esc(g.gioca)}" title="${esc(g.titolo)}" aria-label="Gioca a ${esc(g.titolo)}">${g.online ? '<span class="dot"></span>' : ''}<span class="cap">${esc(g.titolo)}</span></a>
     <div class="cover${g.img ? " nat" : ""}" data-t="${esc(g.titolo)}">
       ${g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy"${g.w && g.h ? ` width="${g.w}" height="${g.h}"` : ""}>` : ""}
@@ -392,6 +449,7 @@ const vbtn = document.querySelectorAll(".view button");
 function setView(v){
   document.body.classList.toggle("list", v === "list");
   document.body.classList.toggle("wall", v === "wall");
+  document.body.classList.toggle("libreria", v === "libreria");
   vbtn.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
   try { localStorage.setItem("ludoteca-vista", v); } catch (e) {}
 }
@@ -507,6 +565,23 @@ if (PRIVATA) {
     a.classList.remove("hidden");
   }).catch(() => {});
 }
+// libreria: cliccando una scatola la si tira fuori dallo scaffale
+document.addEventListener("click", e => {
+  const sp = e.target.closest && e.target.closest(".spine");
+  if (!sp || !document.body.classList.contains("libreria")) return;
+  const g = tutti.find(x => x.repo === sp.dataset.repo);
+  const d = document.getElementById("scaffale");
+  if (!g || !d || !d.showModal) return;
+  e.preventDefault();
+  d.querySelector(".in").innerHTML = `${g.img ? `<img src="${esc(g.img)}" alt="">` : ""}<div class="tx">
+    <h3>${esc(g.titolo)}</h3><p class="orig">${esc(g.sottotitolo || "")}</p>${facts(g.bgg)}<p>${esc(g.descrizione || "")}</p>
+    <div class="az"><a class="gioca" href="${esc(g.gioca)}">Gioca</a>${g.bgg ? `<a href="${esc(g.bgg.url)}" target="_blank" rel="noopener">BGG</a>` : ""}<button type="button" value="chiudi">Rimetti a posto</button></div></div>`;
+  d.showModal();
+});
+document.addEventListener("click", e => {
+  const d = document.getElementById("scaffale");
+  if (d && d.open && (e.target === d || (e.target.matches && e.target.matches("#scaffale button[value=chiudi]")))) d.close();
+});
 function alertino(t){ const p = document.getElementById("pgestisci"); if (p) p.insertAdjacentHTML("beforeend", `<span> · ${esc(t)}</span>`); }
 </script>
 </body>
