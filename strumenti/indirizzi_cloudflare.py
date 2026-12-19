@@ -23,13 +23,17 @@ def main(sito, copia):
         print("::warning::Elenco dei progetti Pages non disponibile: " + str(e)[:200])
     # più i giochi serviti da R2 (strumenti/giochi_r2.py), che sono in elenco.json
     import subprocess
-    r = subprocess.run(["npx", "--yes", "wrangler@3", "r2", "object", "get", "ludoteca-giochi/elenco.json", "--pipe", "--remote"],
-                       capture_output=True, env=dict(os.environ, CI="1"))
+    # stessa versione e stessa cartella di giochi_r2.py (con wrangler@3 la lettura falliva in silenzio
+    # e quasi tutti i giochi si aprivano da GitHub, che per i repository senza Pages dà 404)
+    r = subprocess.run(["npx", "--yes", "wrangler@4", "r2", "object", "get", "ludoteca-giochi/elenco.json", "--pipe", "--remote"],
+                       capture_output=True, cwd=QUI, env=dict(os.environ, CI="1"))
     if r.returncode == 0:
         try:
             progetti |= set(json.loads(r.stdout or b"{}").keys())
         except ValueError:
-            pass
+            print("::warning::elenco.json di R2 non leggibile")
+    else:
+        print("::warning::Non riesco a leggere elenco.json da R2: " + (r.stderr or b"").decode(errors="replace")[-300:])
     f = os.path.join(copia, "giochi.json")
     giochi = json.load(open(f, encoding="utf-8"))
     n = 0
