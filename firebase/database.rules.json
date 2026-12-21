@@ -1521,7 +1521,7 @@
 
     // ============================================================================
     // REGOLA COMUNE PER TUTTI GLI ALTRI GIOCHI
-    // stanze (seats+acts con o senza k, members+log, turns/plans), salvataggi/<uid>, campagne/<codice>, partite/<codice>. Oggi la usano: Awful Green Things, Cascadia, Clash of Cultures, Colosseum, Delta-V, El Grande, Freedom in the Galaxy, Ghouls, Intent to Kill, Principi di Firenze, Rebellion, Seven Kingdoms, Tindaya, Titans, Triplanetary, Village, WunderWaffen...
+    // stanze (seats+acts con o senza k, members+log, turns/plans), salvataggi/<uid>, campagne/<codice>, partite/<codice>. Oggi la usano: Awful Green Things, Cascadia, Clash of Cultures, Colosseum, Delta-V, El Grande, Freedom in the Galaxy, Ghouls, Intent to Kill, Principi di Firenze, Rebellion, Seven Kingdoms, Tindaya, Titans, Triplanetary, Village, WunderWaffen, L'Ultimo Brindisi (radice delitto, segreti dei telefoni in labels)...
     // radice: $game
     // ============================================================================
     "$game": {
