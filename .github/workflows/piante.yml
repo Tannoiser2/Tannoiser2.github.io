@@ -1,0 +1,30 @@
+# Scarica i modelli 3D delle piante (Poly Haven, CC0) per la stanza 3D e ripubblica la ludoteca.
+name: Piante per la stanza 3D
+
+on:
+  workflow_dispatch:
+    inputs:
+      ids:
+        description: "Modelli Poly Haven da scaricare, separati da spazi (vuoto = scelta automatica)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  piante:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scarica le piante
+        run: python3 strumenti/piante.py ${{ inputs.ids }}
+      - name: Salva nella ludoteca
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add piante
+          git diff --cached --quiet || (git commit -m "Ludoteca: piante 3D da Poly Haven" && git push && gh workflow run pages.yml --ref main -R "${{ github.repository }}")
+        env:
+          GH_TOKEN: ${{ github.token }}
