@@ -33,9 +33,10 @@ base_buona = None
 def galleria(bid, tag):
     global base_buona
     for base in ([base_buona] if base_buona else BASI):
-        for gal in ("game", "all"):
-            q = urllib.parse.urlencode({"ajax": 1, "gallery": gal, "nosession": 1, "objectid": bid, "objecttype": "thing",
-                                        "pageid": 1, "showcount": 12, "size": "original", "sort": "hot", "tag": tag})
+        for par in ({"gallery": "game", "tag": tag}, {"gallery": "all", "tag": tag}, {"gallery": "game"}, {}):
+            q = urllib.parse.urlencode(dict({"ajax": 1, "nosession": 1, "objectid": bid, "objecttype": "thing",
+                                             "pageid": 1, "showcount": 12, "sort": "hot"}, **par))
+            gal = par
             try:
                 d = json.loads(leggi(base + "?" + q, bgg=True))
             except Exception as e:
