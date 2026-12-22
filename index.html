@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <title>La ludoteca digitale</title>
 <meta name="description" content="Giochi da tavolo convertiti in digitale da Stefano: si giocano nel browser, alcuni anche online con gli amici.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -211,6 +212,30 @@ body.libreria .empty{color:var(--muted)}
 #scaffale .az{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 #scaffale .az a,#scaffale .az button{font:inherit;font-weight:600;font-size:14px;padding:8px 14px;border-radius:9px;border:1px solid #8f6a24;background:none;color:#f3e6c8;text-decoration:none;cursor:pointer}
 #scaffale .az a.gioca{background:linear-gradient(180deg,#f3d98d,#c99a3e);color:#2b1a06;border-color:#c99a3e}
+
+/* ===== stanza 3D ===== */
+#stanza3d{display:none}
+body.stanza #gruppi-box,body.stanza #novita,body.stanza #empty{display:none!important}
+body.stanza #stanza3d{display:block;position:relative;width:100vw;margin:16px calc(50% - 50vw) 0;height:min(calc(100vh - 190px),900px);min-height:420px;background:#221b15;overflow:hidden}
+#stanza3d .tela,#stanza3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+#stanza3d .aiuto{z-index:2;position:absolute;left:12px;top:10px;margin:0;max-width:min(520px,calc(100% - 24px));font-size:12.5px;line-height:1.4;color:#efe3cc;background:rgba(20,13,7,.6);padding:6px 10px;border-radius:8px;pointer-events:none}
+.scheda3d{position:absolute;right:14px;top:14px;bottom:14px;width:min(360px,calc(100% - 28px));overflow:auto;z-index:3;background:rgba(31,19,10,.98);color:#f3e6c8;border-radius:14px;box-shadow:0 0 0 2px #8f6a24,0 20px 40px rgba(0,0,0,.5);padding:16px;transform:translateX(calc(100% + 30px));transition:transform .3s ease}
+.scheda3d.aperta{transform:none}
+.scheda3d img{width:100%;max-height:220px;object-fit:contain;border-radius:6px;margin-bottom:10px}
+.scheda3d h3{font-family:Cinzel,Georgia,serif;font-size:21px;margin:0 0 2px;color:#f3d98d}
+.scheda3d p{margin:0 0 8px;font-size:14px;line-height:1.5}
+.scheda3d .orig,.scheda3d .nota{color:#c8b48c}
+.scheda3d .nota{font-size:12.5px;margin-top:10px}
+.scheda3d .facts span{margin-right:10px;background:none;border:0;padding:0;color:#c8b48c}
+.scheda3d .facts b{color:#f3e6c8}
+.scheda3d .az{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.scheda3d .az a,.scheda3d .az button{font:inherit;font-weight:600;font-size:14px;padding:8px 14px;border-radius:9px;border:1px solid #8f6a24;background:none;color:#f3e6c8;text-decoration:none;cursor:pointer}
+.scheda3d .az a.gioca{background:linear-gradient(180deg,#f3d98d,#c99a3e);color:#2b1a06;border-color:#c99a3e}
+@media (max-width:760px),(orientation:portrait) and (max-width:1100px){
+  .scheda3d{left:10px;right:10px;top:auto;bottom:10px;width:auto;max-height:52%;transform:translateY(calc(100% + 30px));display:flex;gap:12px}
+  .scheda3d img{width:110px;flex:0 0 110px;max-height:none;height:auto;align-self:flex-start}
+  .scheda3d .tx{min-width:0}
+}
 .ownerbar{display:none}
 body.owner #pgestisci{display:none}
 body.owner .ownerbar{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:16px 0 0;padding:10px 14px;border:1px solid var(--online);background:var(--online-bg);color:var(--online);border-radius:12px;font-size:14px}
@@ -262,6 +287,7 @@ footer p{margin:0 0 6px;max-width:760px}
         <button type="button" data-v="grid" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="9" rx="1.5"/><rect x="3" y="15" width="7" height="6" rx="1.5"/><rect x="14" y="15" width="7" height="6" rx="1.5"/></svg>Copertine</button>
         <button type="button" data-v="wall" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="5" height="5" rx="1"/><rect x="9.5" y="3" width="5" height="5" rx="1"/><rect x="16" y="3" width="5" height="5" rx="1"/><rect x="3" y="9.5" width="5" height="5" rx="1"/><rect x="9.5" y="9.5" width="5" height="5" rx="1"/><rect x="16" y="9.5" width="5" height="5" rx="1"/><rect x="3" y="16" width="5" height="5" rx="1"/><rect x="9.5" y="16" width="5" height="5" rx="1"/><rect x="16" y="16" width="5" height="5" rx="1"/></svg>Muro</button>
         <button type="button" data-v="libreria" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 21h18M3 11h18"/><path d="M5 11V4M8 11V6M11 11V3M15 21v-7M18 21v-5M6 21v-6"/></svg>Libreria</button>
+        <button type="button" data-v="stanza" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Stanza 3D</button>
         <button type="button" data-v="list" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="5" height="6" rx="1"/><path d="M11 6h10M11 9h6"/><rect x="3" y="14" width="5" height="6" rx="1"/><path d="M11 16h10M11 19h6"/></svg>Elenco</button>
       </div>
     </div>
@@ -278,6 +304,8 @@ footer p{margin:0 0 6px;max-width:760px}
   <p class="empty hidden" id="empty">Nessun gioco con questi filtri.</p>
 
   <div id="gruppi-box"></div>
+  <div id="stanza3d"><div class="tela"></div><div class="scheda3d" aria-live="polite"></div>
+    <p class="aiuto">Trascina per girarti, pizzica o usa la rotella per avvicinarti, due dita o tasto destro per spostarti. Tocca una scatola per la scheda, toccala di nuovo per giocare.</p></div>
 </main>
 
 <footer>
@@ -409,6 +437,18 @@ const GRUPPI = {
          : p < 4 ? [3, "Impegnativi", "Peso BGG fra 3 e 4"] : [4, "Molto impegnativi", "Peso BGG da 4 in su"]; },
   nessuno: () => [0, "Tutti i giochi", ""],
 };
+// la stanza 3D: nella disposizione normale i giochi stanno raggruppati per genere
+let ultimo3d = {vis: [], filtri: false, elenco: []};
+function raggruppa(lista, fn, perNumero){
+  const mappa = new Map();
+  lista.forEach(g => { const [o, t, sub] = fn(g); if (!mappa.has(t)) mappa.set(t, {o, t, sub, giochi: []}); mappa.get(t).giochi.push(g); });
+  return [...mappa.values()].sort((a, b) => a.o - b.o || (perNumero ? b.giochi.length - a.giochi.length : 0) || a.t.localeCompare(b.t, "it"));
+}
+window.LUDO = {
+  tutti: () => tutti, esc: s => esc(s), facts: b => facts(b),
+  stato3d: () => ultimo3d,
+  gruppiTutti: () => raggruppa([...tutti].sort(ORD.ordine), GRUPPI.genere, true),
+};
 function mostra(){
   ["modo", "genere", "gioc", "ordina", "gruppi"].forEach(k => { $(k).value = stato[k]; $(k).classList.toggle("on", k !== "ordina" && k !== "gruppi" && !!stato[k] && stato[k] !== "all"); });
   const vis = tutti.filter(adatto).sort(ORD[stato.ordina] || ORD.ordine);
@@ -428,6 +468,9 @@ function mostra(){
     box.appendChild(sez);
   });
   $("empty").classList.toggle("hidden", vis.length > 0);
+  ultimo3d = {vis, filtri: !!(stato.q || stato.modo !== "all" || stato.genere || stato.gioc),
+              elenco: stato.gruppi === "sezione" ? raggruppa(vis, GRUPPI.genere, true) : elenco};
+  dispatchEvent(new Event("ludo:mostra"));
   const filtri = stato.q || stato.modo !== "all" || stato.genere || stato.gioc;
   $("count").innerHTML = filtri
     ? `${vis.length} giochi su ${tutti.length}<button type="button" id="azzera">Azzera i filtri</button>`
@@ -450,10 +493,25 @@ function setView(v){
   document.body.classList.toggle("list", v === "list");
   document.body.classList.toggle("wall", v === "wall");
   document.body.classList.toggle("libreria", v === "libreria");
+  document.body.classList.toggle("stanza", v === "stanza");
+  if (v === "stanza") requestAnimationFrame(misuraStanza);
+  if (v === "stanza" && !window.__stanza) {
+    window.__stanza = import("./stanza3d.js").then(m => m.avvia(document.getElementById("stanza3d"), window.LUDO))
+      .catch(err => { window.__stanza = null; document.querySelector("#stanza3d .aiuto").textContent = "La stanza 3D non si carica: " + err.message; });
+  }
   vbtn.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
   try { localStorage.setItem("ludoteca-vista", v); } catch (e) {}
 }
 vbtn.forEach(b => b.addEventListener("click", () => setView(b.dataset.v)));
+// la stanza 3D occupa lo spazio sotto la barra dei filtri, che resta in vista
+function misuraStanza(){
+  if (!document.body.classList.contains("stanza")) return;
+  const st = document.getElementById("stanza3d"), tools = document.querySelector(".tools");
+  const fissa = getComputedStyle(tools).position === "sticky" ? tools.offsetHeight : 0;
+  st.style.height = Math.max(420, innerHeight - fissa - 6) + "px";
+  scrollTo({top: st.getBoundingClientRect().top + scrollY - fissa - 3, behavior: "smooth"});
+}
+addEventListener("resize", () => requestAnimationFrame(misuraStanza));
 try { setView(localStorage.getItem("ludoteca-vista") || "grid"); } catch (e) { setView("grid"); }
 fetch("stato.json", {cache: "no-cache"}).then(r => r.json()).then(st => {
   const n = $("bggnote");
