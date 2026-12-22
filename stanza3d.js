@@ -5,6 +5,8 @@
 import * as THREE from "three";
 import {OrbitControls} from "three/addons/controls/OrbitControls.js";
 import {mergeGeometries} from "three/addons/utils/BufferGeometryUtils.js";
+import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
+import {MeshoptDecoder} from "three/addons/libs/meshopt_decoder.module.js";
 
 // misure di un Kallax 4x4 (metri): 147 x 147 x 39, cubi da 33,5
 const CUBO = 0.335, FO = 0.04, PI = 0.0167, PROF = 0.39, LATO = 4 * CUBO + 2 * FO + 3 * PI;
@@ -33,8 +35,7 @@ export function avvia(contenitore, api) {
   luci();
   fetch("dorsi/indice.json", {cache: "no-cache"}).then(r => r.ok ? r.json() : []).catch(() => []).then(indice => {
     creaScatole(indice);
-    const n = impacca(gruppiCorrenti(true), true).cubi;      // quante librerie servono con tutti i giochi
-    costruisciStanza(n);
+    costruisciStanza();                                  // tante librerie quante ne servono con tutti i giochi
     // le decorazioni si spargono su tutte le librerie invece di finire tutte in fondo
     const tutti = gruppiCorrenti(true);
     const fine = impacca(tutti).ultimo;
@@ -92,23 +93,38 @@ const largh = col => col * CUBO + 2 * FO + (col - 1) * PI;
 const altez = righe => righe * CUBO + 2 * FO + (righe - 1) * PI;
 const SOSPESO = 1.56, Q = 0.62;                          // Q: tratto di parete con i quadri
 const cubi = [];                                        // i cubi delle scatole, in ordine di riempimento
-let PASSO = 14;                                         // un cubo ogni PASSO resta a miniature e piantine
+let PASSO = 32;                                         // un cubo ogni PASSO resta a una pianta
 const riservato = i => i % PASSO === PASSO - 5;
 const inserto = (c, k) => (c + k) % 3 === 0;            // cubi a terra chiusi da ante o cassetti
 const largCampata = col => col === 4 ? 2 * largh(2) + 0.01 : largh(2);
 
-function composizione(serve) {
-  const fronte = [4, "q", 4], sinistra = ["q"];          // si parte dal minimo e si aggiunge quel che serve
-  const posti = l => l.filter(x => x !== "q").reduce((a, c) => a + c * 5 - Math.ceil(c / 3) + (c === 4 ? 2 : 1), 0);   // + i piani sopra i mobili
+function cubiVirtuali(fronte, sinistra) {              // gli stessi cubi di costruisciStanza, senza costruire niente
+  const out = []; let k = 0;
+  for (const col of [...fronte, ...sinistra].filter(x => x !== "q")) {
+    for (let q = 0; q < col * 2; q++) out.push({});
+    for (let q = 0; q < (col === 4 ? 2 : 1); q++) out.push({tipo: "piano"});
+    for (let r = 2; r >= 0; r--) for (let q = 0; q < col; q++) if (!(r === 0 && inserto(q, k))) out.push({});
+    k++;
+  }
+  return out;
+}
+function composizione() {                               // si aggiungono librerie finché le scatole ci stanno davvero
+  const fronte = [4, "q", 4], sinistra = ["q"], tutti = gruppiCorrenti(true);
   let k = 0;
-  const libero = () => { const n = posti(fronte) + posti(sinistra); return n - Math.floor(n / PASSO); };
-  while (libero() < serve) (k++ % 2 ? fronte : sinistra).push(serve - libero() <= 8 ? 2 : 4);
+  for (let giri = 0; giri < 40; giri++) {
+    const v = cubiVirtuali(fronte, sinistra);
+    cubi.length = 0; cubi.push(...v);
+    const manca = impacca(tutti).ultimo - v.length;
+    if (manca <= 0) break;
+    (k++ % 2 ? fronte : sinistra).push(manca <= 11 ? 2 : 4);
+  }
+  cubi.length = 0;
   if (sinistra[0] === "q" && sinistra.length > 2) sinistra.push(sinistra.shift());   // i quadri non proprio nell'angolo
   return {fronte, sinistra};
 }
 
-function costruisciStanza(serve) {
-  const {fronte, sinistra} = composizione(serve);
+function costruisciStanza() {
+  const {fronte, sinistra} = composizione();
   const lung = l => 0.45 + l.reduce((a, x) => a + (x === "q" ? Q : largCampata(x) + 0.03), 0);
   stanzaW = Math.max(4.2, lung(fronte) + 1.3);
   stanzaD = Math.max(4.2, lung(sinistra) + 1.3);
@@ -125,32 +141,40 @@ function costruisciStanza(serve) {
   };
   let a = 0.45, k = 0;
   for (const x of fronte) {                            // parete di fronte: dall'angolo verso destra
-    if (x === "q") { quadri(new THREE.Vector3(a + Q / 2, 0, 0.001), 0); a += Q; continue; }
+    if (x === "q") { quadri(new THREE.Vector3(a + Q / 2, 0, 0.001), 0, k ? k - 1 : k); a += Q; continue; }
     const c = campata(x, k++); c.g.position.set(a, 0, 0); scena.add(c.g); campate.push(c); a += largCampata(x) + 0.03;
+    c.muro = "f"; c.fine = a;
   }
   const sx = [];
-  a = 0.45;
+  a = 0.45; const k0 = k;
   for (const x of sinistra) {                          // parete di sinistra: dall'angolo verso chi guarda
-    if (x === "q") { quadri(new THREE.Vector3(0.001, 0, a + Q / 2), Math.PI / 2); a += Q; continue; }
+    if (x === "q") { quadri(new THREE.Vector3(0.001, 0, a + Q / 2), Math.PI / 2, k > k0 ? k - 1 : k); a += Q; continue; }
     const c = campata(x, k++); c.g.rotation.y = Math.PI / 2; c.g.position.set(0, 0, a + largCampata(x)); scena.add(c.g);
-    sx.push(c); a += largCampata(x) + 0.03;
+    sx.push(c); a += largCampata(x) + 0.03; c.muro = "s"; c.fine = a;
   }
   campate.push(...sx);                                  // a sinistra dall'angolo verso chi guarda: i cubi avanzati restano in fondo
   campate.forEach((c, n) => {
     unita.push(c.g);
     for (let r = 1; r >= 0; r--) for (const s of c.sopra) for (let q = 0; q < 2; q++)
-      cubi.push({g: s, x: FO + q * (CUBO + PI), y: FO + r * (CUBO + PI)});
+      cubi.push({g: s, x: FO + q * (CUBO + PI), y: FO + r * (CUBO + PI), b: n});
     // sopra il mobile a terra, sotto quelli appesi: pile di scatole (la piantina sta all'altro capo)
     const W0 = c.terra.userData.W, H0 = c.terra.userData.H;
     const xs = c.col === 4 ? [0.4, 0.82] : [n % 2 ? 0.4 : 0.04];
-    for (const x of xs) cubi.push({g: c.terra, x, y: H0, tipo: "piano"});
+    for (const x of xs) cubi.push({g: c.terra, x, y: H0, tipo: "piano", b: n});
     for (let r = 2; r >= 0; r--) for (let q = 0; q < c.col; q++) {
       if (r === 0 && inserto(q, c.k)) continue;
-      cubi.push({g: c.terra, x: FO + q * (CUBO + PI), y: FO + r * (CUBO + PI)});
+      cubi.push({g: c.terra, x: FO + q * (CUBO + PI), y: FO + r * (CUBO + PI), b: n});
     }
     base(c);
   });
   rampicanti(campate);
+  tutteCampate = campate;
+  // piante grandi a terra, in fondo a ciascuna parete (si spostano quando i filtri tolgono librerie)
+  for (const muro of ["f", "s"]) {
+    const g = new THREE.Group(); scena.add(g);
+    piantaVera(g, 0, 0, 0, 1.05, 0.6, muro === "f" ? 3 : 4, true);
+    piantaTerra[muro] = g;
+  }
   // pavimento a listoni, pareti chiare con battiscopa
   const parquet = tex(1024, 512, (c, w, h) => {
     const righe = 8, alto = h / righe;
@@ -238,11 +262,13 @@ function base(c) {                                      // a terra: ante, casset
 }
 
 // quadri appesi nei tratti di parete libera: le copertine dei giochi in cornice
-let nQuadri = 0;
-function quadri(centro, rot) {
+let nQuadri = 0, tutteCampate = [];
+const tratti = [], piantaTerra = {};
+function quadri(centro, rot, accanto) {
   const off = nQuadri++ * 3;
   const giochi = L.tutti().filter(g => g.img);
   const g = new THREE.Group(); g.position.copy(centro); g.rotation.y = rot; scena.add(g);
+  tratti.push({g, accanto});
   const cornice = new THREE.MeshStandardMaterial({color: 0x2b1d12, roughness: 0.5});
   const posti = [[0, 1.75, 0.44, 0.54], [0, 1.12, 0.36, 0.44]];
   posti.forEach(([x, y, w, h], i) => {
@@ -259,82 +285,64 @@ function quadri(centro, rot) {
   });
 }
 
-// miniature dipinte, piantine e dadi nei cubi riservati
-const COLORI = [0xb8442c, 0x2f6fa8, 0x3f8a4f, 0xd9b25f, 0x6d4ba8, 0xe0e0d8, 0x8a5a33];
-function decoro(c, i) {
-  const g = new THREE.Group(); g.position.set(c.x, c.y, PROF / 2 + 0.03); c.g.add(g);
-  const tipo = i % 5, mat = col => new THREE.MeshStandardMaterial({color: col, roughness: 0.55});
-  if (tipo === 4) { pianta(g, CUBO / 2, 0, -0.02, 1); return; }           // una pianta ogni tanto
-  if (tipo === 1) {                                     // meeple di legno colorati, uno coricato
-    const forma = new THREE.Shape();
-    forma.moveTo(-0.012, 0); forma.lineTo(-0.006, 0.014); forma.lineTo(-0.015, 0.02); forma.quadraticCurveTo(-0.016, 0.026, -0.01, 0.026);
-    forma.lineTo(-0.005, 0.026); forma.absarc(0, 0.031, 0.006, Math.PI * 1.1, -Math.PI * 0.1, true);
-    forma.lineTo(0.01, 0.026); forma.quadraticCurveTo(0.016, 0.026, 0.015, 0.02); forma.lineTo(0.006, 0.014); forma.lineTo(0.012, 0); forma.lineTo(-0.012, 0);
-    const geo = new THREE.ExtrudeGeometry(forma, {depth: 0.009, bevelEnabled: false});
-    for (let k = 0; k < 7; k++) {
-      const m = new THREE.Mesh(geo, mat(COLORI[(i + k) % COLORI.length]));
-      m.position.set(0.05 + k * 0.035, 0, (k % 3) * 0.03 - 0.03); m.rotation.y = k * 0.5;
-      if (k === 5) { m.rotation.set(-Math.PI / 2, 0, 0.4); m.position.y = 0.009; }
-      g.add(m);
-    }
-    return;
-  }
-  if (tipo === 2) {                                     // un'astronave da gioco su basetta trasparente
-    const nave = new THREE.Group();
-    const scafo = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.09, 12), mat(0xb9bec7)); scafo.rotation.z = -Math.PI / 2; nave.add(scafo);
-    for (const s of [-1, 1]) { const ala = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.004, 0.03), mat(0x8a2f24)); ala.position.set(-0.025, 0, s * 0.022); ala.rotation.y = s * 0.4; nave.add(ala); }
-    const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.05, 8), new THREE.MeshStandardMaterial({color: 0xddeeff, transparent: true, opacity: 0.5}));
-    asta.position.y = -0.03; nave.add(asta);
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.004, 16), mat(0x222222)); base.position.y = -0.055; nave.add(base);
-    nave.position.set(0.11, 0.057, 0); nave.rotation.y = 0.6; g.add(nave);
-  }
-  // miniature dipinte su basetta; nel tipo 3 un mostro grande con le ali
-  const n = tipo === 2 ? 3 : 5;
-  for (let k = 0; k < n; k++) {
-    const m = new THREE.Group(), col = COLORI[(i + k * 3) % COLORI.length];
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.004, 16), mat(0x222222));
-    const corpo = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.011, 0.03, 10), mat(col));
-    const testa = new THREE.Mesh(new THREE.SphereGeometry(0.007, 12, 10), mat(0xe8c39e));
-    b.position.y = 0.002; corpo.position.y = 0.019; testa.position.y = 0.04;
-    m.add(b, corpo, testa);
-    if (k % 2) { const arma = new THREE.Mesh(new THREE.BoxGeometry(0.002, 0.035, 0.002), new THREE.MeshStandardMaterial({color: 0xcfcfcf, metalness: 0.7, roughness: 0.3})); arma.position.set(0.012, 0.03, 0); m.add(arma); }
-    if (k === 0 && tipo === 3) {                        // il mostro: grande, con le ali
-      m.scale.setScalar(2.6);
-      for (const s of [-1, 1]) { const ala = new THREE.Mesh(new THREE.ConeGeometry(0.012, 0.03, 3), mat(0x5a2a6a)); ala.position.set(0, 0.034, s * 0.012); ala.rotation.x = s * 1.2; m.add(ala); }
-    }
-    m.position.set((tipo === 2 ? 0.2 : 0.06) + (k % 4) * 0.06 + (k >= 4 ? 0.03 : 0), 0, (k >= 4 ? -0.05 : 0.02) + (k % 2) * 0.01);
-    g.add(m);
-  }
-  if (tipo === 0) for (let k = 0; k < 3; k++) {         // dadi
-    const d = new THREE.Mesh(new THREE.BoxGeometry(0.016, 0.016, 0.016), mat(k === 1 ? 0xf2efe6 : COLORI[k * 2]));
-    d.position.set(0.25 + k * 0.022, 0.008, 0.06 - k * 0.012); d.rotation.y = k * 0.6; g.add(d);
-  }
+// piante vere (modelli 3D CC0 di Poly Haven, in piante/): alcune hanno già il vaso, alle altre se ne dà uno
+const PIANTE = [
+  {f: "potted_plant_01"}, {f: "calathea_orbifolia_01", vaso: 0xe9e4da}, {f: "potted_plant_02"},
+  {f: "anthurium_botany_01", vaso: 0x2f3438}, {f: "pachira_aquatica_01", vaso: 0xd8d2c6}, {f: "fern_02", vaso: 0xb8613d},
+  {f: "potted_plant_04"}, {f: "shrub_sorrel_01", vaso: 0x6f7a6a},
+];
+const caricatore = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), modelli = new Map();
+function modello(f) {
+  if (!modelli.has(f)) modelli.set(f, new Promise(ok => caricatore.load(`piante/${f}.glb`, g => {
+    g.scene.traverse(o => { if (o.isMesh) { o.material.side = THREE.DoubleSide; if (o.material.alphaTest === 0 && o.material.transparent) { o.material.alphaTest = 0.5; o.material.transparent = false; } } });
+    ok(g.scene);
+  }, undefined, () => ok(null))));
+  return modelli.get(f);
 }
-
-function pianta(g, x, y, z, s) {                        // vasetto con foglie
-  const vaso = new THREE.Mesh(new THREE.CylinderGeometry(0.045 * s, 0.035 * s, 0.07 * s, 18), new THREE.MeshStandardMaterial({color: 0xb8613d, roughness: 0.85}));
-  vaso.position.set(x, y + 0.035 * s, z); g.add(vaso);
-  const foglia = new THREE.MeshStandardMaterial({color: 0x3f7d3a, roughness: 0.7});
-  for (let k = 0; k < 11; k++) {
-    const f = new THREE.Mesh(new THREE.SphereGeometry(0.03 * s, 10, 6), foglia);
-    const a = k * 2.4, r = 0.012 * s + (k % 3) * 0.012 * s;
-    f.scale.set(1, 0.35, 0.55); f.position.set(x + Math.cos(a) * r, y + 0.08 * s + (k % 4) * 0.022 * s, z + Math.sin(a) * r);
-    f.rotation.set(0.6 * Math.sin(a), a, 0.5); g.add(f);
-  }
+function vasoNuovo(colore, r, h) {                      // vaso liscio di ceramica opaca con la terra
+  const pr = [[0, 0], [r * 0.78, 0], [r * 0.8, 0.02 * h], [r, h * 0.93], [r * 1.04, h * 0.95], [r * 1.04, h], [r * 0.95, h], [r * 0.93, h * 0.94]].map(([x, y]) => new THREE.Vector2(x, y));
+  const g = new THREE.Group();
+  g.add(new THREE.Mesh(new THREE.LatheGeometry(pr, 40), new THREE.MeshStandardMaterial({color: colore, roughness: 0.8, side: THREE.DoubleSide})));
+  const terra = new THREE.Mesh(new THREE.CircleGeometry(r * 0.93, 32), new THREE.MeshStandardMaterial({color: 0x3a2a1c, roughness: 1}));
+  terra.rotation.x = -Math.PI / 2; terra.position.y = h * 0.9; g.add(terra);
+  return g;
+}
+// una pianta nel punto (x, y, z) del gruppo, entro alto x largo (m); n sceglie quale
+function piantaVera(gr, x, y, z, alto, largo, n, grande) {
+  const tipo = grande ? PIANTE[5] : PIANTE[n % PIANTE.length];
+  const posto = new THREE.Group(); posto.position.set(x, y, z); posto.rotation.y = n * 1.7; gr.add(posto);
+  modello(tipo.f).then(sc => {
+    if (!sc) return;
+    const p = sc.clone(true), b = new THREE.Box3().setFromObject(p), d = b.getSize(new THREE.Vector3());
+    const vh = tipo.vaso ? (grande ? 0.34 : alto * 0.34) : 0, vr = grande ? 0.17 : Math.min(largo * 0.4, vh * 0.62);
+    const s = Math.min((alto - vh * 0.9) / d.y, (grande ? 0.9 : largo * (tipo.vaso ? 1.5 : 1)) / Math.max(d.x, d.z));
+    p.scale.setScalar(s);
+    p.position.set(-(b.min.x + d.x / 2) * s, -b.min.y * s + vh * 0.9, -(b.min.z + d.z / 2) * s);
+    posto.add(p);
+    if (tipo.vaso) posto.add(vasoNuovo(tipo.vaso, vr, vh));
+  });
+}
+function decoro(c, i) {                                 // nei cubi senza giochi: una pianta
+  piantaVera(c.g, c.x + CUBO / 2, c.y, PROF / 2 + 0.02, CUBO - 0.03, CUBO - 0.04, i);
 }
 
 // piante ricadenti sopra le librerie, con i tralci giù lungo i fianchi
 function rampicanti(campate) {                          // sopra i moduli appesi, tralci giù lungo i fianchi
-  const foglia = new THREE.MeshStandardMaterial({color: 0x4a8a3f, roughness: 0.7, side: THREE.DoubleSide});
-  const geo = new THREE.SphereGeometry(0.034, 8, 6);
+  // foglie a cuore come un pothos, ognuna di un verde un po' diverso
+  const foglia = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.55, side: THREE.DoubleSide});
+  const cuore = new THREE.Shape();
+  cuore.moveTo(0, 0); cuore.bezierCurveTo(0.022, 0.006, 0.03, 0.03, 0.016, 0.045); cuore.bezierCurveTo(0.01, 0.052, 0.003, 0.05, 0, 0.06);
+  cuore.bezierCurveTo(-0.003, 0.05, -0.01, 0.052, -0.016, 0.045); cuore.bezierCurveTo(-0.03, 0.03, -0.022, 0.006, 0, 0);
+  const geo = new THREE.ShapeGeometry(cuore, 6); geo.translate(0, -0.03, 0);
+  const verdi = [0x3f7a35, 0x4f8f3c, 0x5e9c46, 0x2f6a2e, 0x6aa84f, 0x8fbf5a].map(c => new THREE.Color(c));
   campate.forEach((c, n) => {
     // sul ripiano a terra, sotto i moduli appesi, una piantina
-    if (n % 2 === 0) pianta(c.terra, c.terra.userData.W - 0.18, c.terra.userData.H, PROF / 2, 1.6);
+    if (n % 2 === 0) piantaVera(c.terra, c.terra.userData.W - 0.18, c.terra.userData.H, PROF / 2, SOSPESO - c.terra.userData.H - 0.03, 0.3, n + 1);
     if (n % 2 && n !== campate.length - 1) return;       // i rampicanti solo su metà delle campate
     const m = n % 2 ? c.sopra[c.sopra.length - 1] : c.sopra[0];
     const W = m.userData.W, Hm = m.userData.H, lato = n % 2 ? 1 : 0;
     const vx = lato ? W - 0.1 : 0.1;
-    pianta(m, vx, Hm, PROF / 2, 2);
+    piantaVera(m, vx, Hm, PROF / 2, 0.42, 0.34, n + 5);
     const foglie = [];
     for (const [tz, lun] of [[PROF * 0.8, 1.0 + (n % 3) * 0.2], [PROF * 0.45, 0.75], [PROF * 1.02, 0.55], [PROF * 0.62, 0.35]]) {
       for (let k = 0; k < 46 * lun; k++) {
@@ -347,8 +355,8 @@ function rampicanti(campate) {                          // sopra i moduli appesi
     const inst = new THREE.InstancedMesh(geo, foglia, foglie.length);
     const o = new THREE.Object3D();
     foglie.forEach(([x, y, z, t], k) => {
-      o.position.set(x, y, z); o.rotation.set(k * 1.3, k * 0.7, 0.4); o.scale.set(1, 0.32, 0.75).multiplyScalar(1.25 + (k % 5) * 0.1 - t * 0.3);
-      o.updateMatrix(); inst.setMatrixAt(k, o.matrix);
+      o.position.set(x, y, z); o.rotation.set(Math.PI + Math.sin(k * 1.3) * 0.6, k * 0.9, Math.sin(k * 2.1) * 0.7); o.scale.setScalar(0.9 + (k % 5) * 0.08 - t * 0.25);
+      o.updateMatrix(); inst.setMatrixAt(k, o.matrix); inst.setColorAt(k, verdi[(k * 7) % verdi.length]);
     });
     m.add(inst);
   });
@@ -391,7 +399,7 @@ function scatola(info, gioco) {
   if (gioco && gioco.img) {
     cop = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.6});
     tl.load(gioco.img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-      if (!piatta) { t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; }
+      if (piatta) { t.center.set(0.5, 0.5); t.rotation = -Math.PI / 2; }   // ruotata di 90 gradi in senso orario
       cop.map = t; cop.needsUpdate = true; });
   }
   const facce = piatta ? [fianco, fianco, cop, cop, dorso, fianco] : [cop, cop, fianco, fianco, dorso, fianco];
@@ -485,6 +493,18 @@ function disponi(subito) {
     usate.add(m);
   }
   for (const m of scatole) if (!usate.has(m)) { m.visible = false; m.userData.visibile = false; }
+  // con i filtri restano solo le librerie che servono: le altre, e i loro quadri, spariscono
+  const filtri = L.stato3d().filtri;
+  let ultima = tutteCampate.length - 1;
+  if (filtri) ultima = posti.reduce((a, p) => Math.max(a, cubi[p.cubo] ? cubi[p.cubo].b : 0), 0);
+  tutteCampate.forEach((c, n) => { c.g.visible = n <= ultima; });
+  tratti.forEach(t => { t.g.visible = t.accanto <= ultima; });
+  for (const muro of ["f", "s"]) {                      // la pianta grande segue l'ultima libreria della parete
+    const ult = tutteCampate.filter((c, n) => c.muro === muro && n <= ultima).pop(), g = piantaTerra[muro];
+    if (!g) continue;
+    g.visible = !!ult;
+    if (ult) g.position.set(muro === "f" ? ult.fine + 0.3 : 0.32, 0, muro === "f" ? 0.32 : ult.fine + 0.3);
+  }
   if (scelta && !scelta.visible) chiudi();
   // targhette d'ottone sotto il primo cubo di ogni gruppo
   targhe.forEach(t => t.removeFromParent()); targhe.length = 0;
@@ -547,7 +567,7 @@ function inquadra() {
 function vistaGenerale(intera) {                        // dopo un filtro: si guardano le scatole rimaste
   const vis = scatole.filter(m => m.visible), w = new THREE.Vector3();
   const box3 = new THREE.Box3();
-  vis.forEach(m => { m.updateWorldMatrix(true, false); box3.expandByPoint(m.getWorldPosition(w)); });
+  vis.forEach(m => { m.parent.updateWorldMatrix(true, false); box3.expandByPoint(m.parent.localToWorld(w.copy(m.userData.tgt))); });   // dove stanno andando
   let t1, c1;
   if (!intera && vis.length && vis.length < scatole.length * 0.8) {
     t1 = box3.getCenter(new THREE.Vector3()); t1.y = Math.max(0.6, t1.y);

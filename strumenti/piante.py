@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Piante vere (modelli 3D gratuiti CC0 di Poly Haven) per la stanza 3D della ludoteca.
 
+Dopo lo scarico, ogni modello va compresso in piante/<id>.glb (usato dalla stanza 3D):
+  npx @gltf-transform/cli optimize <id>_1k.gltf piante/<id>.glb --texture-compress webp --texture-size 512
 Scarica in piante/<id>/ i modelli glTF a 1k delle piante d'appartamento di Poly Haven e scrive piante/indice.json.
 Uso: python3 strumenti/piante.py [ID ...]   (senza ID: elenca le piante disponibili e ne scarica fino a 8)
 """
