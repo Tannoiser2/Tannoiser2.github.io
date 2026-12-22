@@ -98,11 +98,12 @@ const inserto = (c, k) => (c + k) % 3 === 0;            // cubi a terra chiusi d
 const largCampata = col => col === 4 ? 2 * largh(2) + 0.01 : largh(2);
 
 function composizione(serve) {
-  const fronte = [4, "q", 4], sinistra = [4, "q", 2];
-  const posti = l => l.filter(x => x !== "q").reduce((a, c) => a + c * 5 - Math.ceil(c / 3), 0);
+  const fronte = [4, "q", 4], sinistra = ["q"];          // si parte dal minimo e si aggiunge quel che serve
+  const posti = l => l.filter(x => x !== "q").reduce((a, c) => a + c * 5 - Math.ceil(c / 3) + (c === 4 ? 2 : 1), 0);   // + i piani sopra i mobili
   let k = 0;
   const libero = () => { const n = posti(fronte) + posti(sinistra); return n - Math.floor(n / PASSO); };
-  while (libero() < serve) (k++ % 2 ? sinistra : fronte).push(serve - libero() <= 8 ? 2 : 4);
+  while (libero() < serve) (k++ % 2 ? fronte : sinistra).push(serve - libero() <= 8 ? 2 : 4);
+  if (sinistra[0] === "q" && sinistra.length > 2) sinistra.push(sinistra.shift());   // i quadri non proprio nell'angolo
   return {fronte, sinistra};
 }
 
@@ -134,7 +135,7 @@ function costruisciStanza(serve) {
     const c = campata(x, k++); c.g.rotation.y = Math.PI / 2; c.g.position.set(0, 0, a + largCampata(x)); scena.add(c.g);
     sx.push(c); a += largCampata(x) + 0.03;
   }
-  campate.push(...sx.reverse());                        // a sinistra si legge dal fondo verso l'angolo
+  campate.push(...sx);                                  // a sinistra dall'angolo verso chi guarda: i cubi avanzati restano in fondo
   campate.forEach((c, n) => {
     unita.push(c.g);
     for (let r = 1; r >= 0; r--) for (const s of c.sopra) for (let q = 0; q < 2; q++)
