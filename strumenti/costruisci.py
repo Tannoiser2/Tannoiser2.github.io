@@ -305,6 +305,7 @@ def scheda(r, out):
             "codice": r["html_url"],
             "aggiunto": (r.get("created_at") or "")[:10],  # quando è nato il repository: per «Aggiunti di recente»
             "img": img,
+            "tavolo": f"tavolo/{nome}.webp" if os.path.exists(os.path.join(QUI, "tavolo", nome + ".webp")) else "",
             "w": misure[0] if misure else 0,
             "h": misure[1] if misure else 0,
         }

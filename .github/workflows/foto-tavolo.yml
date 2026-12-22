@@ -1,0 +1,37 @@
+# Foto dei giochi in tavola (da BGG) per il tavolo della stanza 3D: scarica quelle che mancano e ripubblica.
+name: Foto in tavola da BGG
+
+on:
+  workflow_dispatch:
+    inputs:
+      quante:
+        description: "Quante foto nuove al massimo"
+        required: false
+        default: "60"
+  schedule:
+    - cron: "37 4 * * 0"
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  foto:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install --quiet pillow
+      - name: Scarica le foto
+        run: python3 strumenti/foto_tavolo.py "${{ inputs.quante || '60' }}"
+      - name: Salva nella ludoteca
+        id: salva
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tavolo
+          if git diff --cached --quiet; then echo "nuove=0" >> "$GITHUB_OUTPUT"; else git commit -m "Ludoteca: foto in tavola da BGG" && git push && echo "nuove=1" >> "$GITHUB_OUTPUT"; fi
+      - name: Ripubblica la ludoteca
+        if: steps.salva.outputs.nuove == '1'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref main -R "${{ github.repository }}"

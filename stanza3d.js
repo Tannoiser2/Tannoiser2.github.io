@@ -35,7 +35,11 @@ export function avvia(contenitore, api) {
     creaScatole(indice);
     const n = impacca(gruppiCorrenti(true), true).cubi;      // quante librerie servono con tutti i giochi
     costruisciStanza(n);
-    cubi.forEach((c, i) => { if (riservato(i) || i >= n + Math.floor(n / 9)) decoro(c, i); });
+    // le decorazioni si spargono su tutte le librerie invece di finire tutte in fondo
+    const tutti = gruppiCorrenti(true);
+    for (let k = 6; k <= 12; k++) { PASSO = k; if (impacca(tutti).ultimo <= cubi.length) break; }
+    const fine = impacca(tutti).ultimo;
+    cubi.forEach((c, i) => { if (riservato(i) || i >= fine) decoro(c, i); });
     disponi(true);
     inquadra();
   });
@@ -43,7 +47,7 @@ export function avvia(contenitore, api) {
   adatta();
   eventi();
   addEventListener("ludo:mostra", () => { disponi(false); if (unita.length) vistaGenerale(); });
-  addEventListener("stanza:generale", () => { if (scelta) chiudi(); if (unita.length) vistaGenerale(); });
+  addEventListener("stanza:generale", () => { if (unita.length) vistaGenerale(true); });
   let prima = performance.now();
   (function giro(t) {
     requestAnimationFrame(giro);
@@ -89,7 +93,8 @@ const largh = col => col * CUBO + 2 * FO + (col - 1) * PI;
 const altez = righe => righe * CUBO + 2 * FO + (righe - 1) * PI;
 const SOSPESO = 1.56;
 const cubi = [];                                        // i cubi delle scatole, in ordine di riempimento
-const riservato = i => i % 12 === 7;                    // qualche cubo resta a miniature e piantine
+let PASSO = 12;                                         // un cubo ogni PASSO resta a miniature e piantine
+const riservato = i => i % PASSO === PASSO - 5;
 const inserto = (c, k) => (c + k) % 3 === 0;            // cubi a terra chiusi da ante o cassetti
 const largCampata = col => col === 4 ? 2 * largh(2) + 0.01 : largh(2);
 
@@ -131,16 +136,20 @@ function costruisciStanza(serve) {
     sx.push(c); a += largCampata(x) + 0.03;
   }
   campate.push(...sx.reverse());                        // a sinistra si legge dal fondo verso l'angolo
-  for (const c of campate) {
+  campate.forEach((c, n) => {
     unita.push(c.g);
     for (let r = 1; r >= 0; r--) for (const s of c.sopra) for (let q = 0; q < 2; q++)
       cubi.push({g: s, x: FO + q * (CUBO + PI), y: FO + r * (CUBO + PI)});
+    // sopra il mobile a terra, sotto quelli appesi: pile di scatole (la piantina sta all'altro capo)
+    const W0 = c.terra.userData.W, H0 = c.terra.userData.H;
+    const xs = c.col === 4 ? [0.4, 0.82] : [n % 2 ? 0.4 : 0.04];
+    for (const x of xs) cubi.push({g: c.terra, x, y: H0, tipo: "piano"});
     for (let r = 2; r >= 0; r--) for (let q = 0; q < c.col; q++) {
       if (r === 0 && inserto(q, c.k)) continue;
       cubi.push({g: c.terra, x: FO + q * (CUBO + PI), y: FO + r * (CUBO + PI)});
     }
     base(c);
-  }
+  });
   rampicanti(campate);
   // pavimento a listoni, pareti chiare con battiscopa
   const parquet = tex(1024, 512, (c, w, h) => {
@@ -188,7 +197,7 @@ function costruisciStanza(serve) {
   }
   tappeto.position.y = 0.004; tavolo.add(tappeto);
   tavolo.position.set(stanzaW * 0.56, 0, stanzaD * 0.56);
-  tavolo.rotation.y = -Math.PI / 4;
+  tavolo.rotation.y = Math.PI / 4;                      // il lato lungo verso chi guarda dall'ingresso
   scena.add(tavolo);
 }
 
@@ -353,7 +362,16 @@ function scatola(info, gioco) {
   if (info.file) {
     tl.load("dorsi/" + info.file, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; dorso.map = t; dorso.needsUpdate = true; });
   } else dorso.map = info.tex;
-  const m = new THREE.Mesh(geo, [fianco, fianco, fianco, fianco, dorso, fianco]);
+  // la copertina sulle facce grandi: i fianchi se sta in piedi, sopra e sotto se è coricata
+  let cop = fianco;
+  if (gioco && gioco.img) {
+    cop = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.6});
+    tl.load(gioco.img, t => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+      if (!piatta) { t.center.set(0.5, 0.5); t.rotation = Math.PI / 2; }
+      cop.map = t; cop.needsUpdate = true; });
+  }
+  const facce = piatta ? [fianco, fianco, cop, cop, dorso, fianco] : [cop, cop, fianco, fianco, dorso, fianco];
+  const m = new THREE.Mesh(geo, facce);
   m.userData = {gioco, nome: info.nome, piatta, dims, tgt: new THREE.Vector3(), fuori: 0, visibile: true};
   scatole.push(m);
   return m;
@@ -386,9 +404,13 @@ function gruppiCorrenti(tutto) {
   return out;
 }
 
+// un cubo su cinque, e i ripiani sopra i mobili a terra, tengono le scatole coricate una sull'altra
+const pila = i => (cubi[i] && cubi[i].tipo === "piano") || i % 5 === 3;
+const altoPila = i => cubi[i] && cubi[i].tipo === "piano" ? 0.36 : CUBO - 0.01;
+
 function impacca(gruppi) {
   const posti = [], cartelli = [];
-  let cubo = 0, x = 0, y = 0, tipo = null;            // tipo: "in piedi" o "pile" nel cubo corrente
+  let cubo = 0, x = 0, y = 0, tipo = null;            // tipo: "piedi" o "pile" nel cubo corrente
   while (riservato(cubo)) cubo++;
   const nuovo = () => { cubo++; while (riservato(cubo)) cubo++; x = 0; y = 0; tipo = null; };
   for (const gr of gruppi) {
@@ -396,18 +418,24 @@ function impacca(gruppi) {
     if (tipo) nuovo();
     cartelli.push({cubo, t: gr.t});
     for (const m of gr.box) {
-      const d = m.userData.dims;
-      if (m.userData.piatta) {
-        if (tipo === "piedi" || y + d.T > CUBO - 0.01) nuovo();
-        posti.push({m, cubo, x: CUBO / 2, y: y + d.T / 2, d}); y += d.T + 0.002; tipo = "pile";
-      } else {
-        if (tipo === "pile" || x + d.L > CUBO - 0.006) nuovo();
-        posti.push({m, cubo, x: x + d.L / 2, y: d.T / 2, d}); x += d.L + 0.002; tipo = "piedi";
+      const d = m.userData.dims, piatta = m.userData.piatta;
+      for (let giri = 0; giri < 50; giri++) {
+        if (piatta || pila(cubo)) {                     // coricata: larga quanto la sua altezza, alta quanto lo spessore
+          const w = piatta ? d.L : d.T, h = piatta ? d.T : d.L;
+          if (tipo === "piedi" || (tipo && y + h > altoPila(cubo))) { nuovo(); continue; }
+          const sposta = ((posti.length * 37) % 7 - 3) * 0.004;   // un po' di disordine
+          posti.push({m, cubo, x: Math.max(w / 2, Math.min(CUBO - w / 2, CUBO / 2 + sposta)), y: y + h / 2, d, rot: piatta ? 0 : Math.PI / 2});
+          y += h + 0.002; tipo = "pile";
+        } else {
+          if (tipo === "pile" || (tipo && x + d.L > CUBO - 0.006)) { nuovo(); continue; }
+          posti.push({m, cubo, x: x + d.L / 2, y: d.T / 2, d, rot: 0}); x += d.L + 0.002; tipo = "piedi";
+        }
+        break;
       }
     }
   }
   const usati = cubo + (tipo ? 1 : 0);
-  return {posti, cartelli, cubi: usati - Math.floor(usati / 9)};
+  return {posti, cartelli, cubi: usati - Math.floor(usati / PASSO), ultimo: usati};
 }
 
 function cuboLocale(i) {                                // cubo i -> libreria e angolo in basso a sinistra (locale)
@@ -427,7 +455,7 @@ function disponi(subito) {
     if (m.parent !== u) u.attach(m);
     m.userData.tgt.set(c.x + p.x, c.y + p.y, PROF - 0.012 - p.d.D / 2);
     m.userData.visibile = true;
-    m.rotation.set(0, 0, 0);
+    m.rotation.set(0, 0, p.rot);
     if (subito || !m.visible) m.position.copy(m.userData.tgt);
     m.visible = true;
     usate.add(m);
@@ -492,12 +520,12 @@ function inquadra() {
   ctrl.update();
 }
 
-function vistaGenerale() {                              // dopo un filtro: si guardano le scatole rimaste
+function vistaGenerale(intera) {                        // dopo un filtro: si guardano le scatole rimaste
   const vis = scatole.filter(m => m.visible), w = new THREE.Vector3();
   const box3 = new THREE.Box3();
   vis.forEach(m => { m.updateWorldMatrix(true, false); box3.expandByPoint(m.getWorldPosition(w)); });
   let t1, c1;
-  if (vis.length && vis.length < scatole.length * 0.8) {
+  if (!intera && vis.length && vis.length < scatole.length * 0.8) {
     t1 = box3.getCenter(new THREE.Vector3()); t1.y = Math.max(0.6, t1.y);
     const r = Math.max(0.8, box3.getSize(new THREE.Vector3()).length() / 2);
     const dir = new THREE.Vector3(1, 0.35, 1).normalize();
@@ -559,14 +587,31 @@ function chiudi() {
   copertinaSulTavolo(null);
 }
 
-function copertinaSulTavolo(g) {
-  if (sullaTavola) { sullaTavola.removeFromParent(); sullaTavola = null; }
-  if (!g || !g.img || !tavolo) return;
-  const mat = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.55});
-  const lato = new THREE.MeshStandardMaterial({color: 0x2a2018, roughness: 0.8});
-  const r = (g.h && g.w) ? g.h / g.w : 1, W = 0.3, D = Math.min(0.42, W * r);
-  sullaTavola = new THREE.Mesh(new THREE.BoxGeometry(W, 0.07, D), [lato, lato, mat, lato, lato, lato]);
-  sullaTavola.position.set(0, 0.81, 0.05); sullaTavola.rotation.y = 0.25;
-  tl.load(g.img, t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; });
-  tavolo.add(sullaTavola);
+let sullaTavola2 = null;
+function copertinaSulTavolo(g) {                       // la scatola e, se c'è, una foto del gioco in tavola (da BGG)
+  [sullaTavola, sullaTavola2].forEach(o => o && o.removeFromParent());
+  sullaTavola = sullaTavola2 = null;
+  if (!g || !tavolo) return;
+  if (g.img) {
+    const mat = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.55});
+    const lato = new THREE.MeshStandardMaterial({color: 0x2a2018, roughness: 0.8});
+    const r = (g.h && g.w) ? g.h / g.w : 1, W = 0.3, D = Math.min(0.42, W * r);
+    sullaTavola = new THREE.Mesh(new THREE.BoxGeometry(W, 0.07, D), [lato, lato, mat, lato, lato, lato]);
+    sullaTavola.position.set(g.tavolo ? 0.47 : 0, 0.81, 0.08); sullaTavola.rotation.y = 0.25;
+    tl.load(g.img, t => { t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true; });
+    tavolo.add(sullaTavola);
+  }
+  if (g.tavolo) {                                       // la foto stesa sul panno, come una plancia
+    const mat = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.7});
+    sullaTavola2 = new THREE.Mesh(new THREE.BoxGeometry(1, 0.006, 1), [mat, mat, mat, mat, mat, mat]);
+    sullaTavola2.position.set(-0.2, 0.778, -0.02); sullaTavola2.rotation.y = -0.06;
+    sullaTavola2.scale.set(0.8, 1, 0.55);
+    tl.load(g.tavolo, t => {
+      t.colorSpace = THREE.SRGBColorSpace; mat.map = t; mat.needsUpdate = true;
+      const r = t.image.height / t.image.width;           // misure della foto: al massimo 0,85 x 0,66 m
+      let w = 0.85, d = w * r; if (d > 0.66) { d = 0.66; w = d / r; }
+      sullaTavola2.scale.set(w, 1, d);
+    });
+    tavolo.add(sullaTavola2);
+  }
 }
