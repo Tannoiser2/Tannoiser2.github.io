@@ -229,7 +229,8 @@ body.libreria .empty{color:var(--muted)}
 
 #stanza3d{display:none}
 body.stanza #gruppi-box,body.stanza #novita,body.stanza #empty{display:none!important}
-body.stanza #stanza3d{display:block;position:relative;width:100vw;margin:16px calc(50% - 50vw) 0;height:min(calc(100vh - 190px),900px);min-height:420px;background:#221b15;overflow:hidden}
+body.stanza{overflow:hidden}
+body.stanza #stanza3d{display:block;position:fixed;inset:0;z-index:60;background:#221b15;overflow:hidden}
 #stanza3d .tela,#stanza3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
 #stanza3d .aiuto{z-index:2;position:absolute;left:12px;top:10px;margin:0;max-width:min(520px,calc(100% - 24px));font-size:12.5px;line-height:1.4;color:#efe3cc;background:rgba(20,13,7,.6);padding:6px 10px;border-radius:8px;pointer-events:none}
 .scheda3d{position:absolute;right:14px;top:14px;bottom:14px;width:min(360px,calc(100% - 28px));overflow:auto;z-index:3;background:rgba(31,19,10,.98);color:#f3e6c8;border-radius:14px;box-shadow:0 0 0 2px #8f6a24,0 20px 40px rgba(0,0,0,.5);padding:16px;transform:translateX(calc(100% + 30px));transition:transform .3s ease}
@@ -530,10 +531,7 @@ vbtn.forEach(b => b.addEventListener("click", () => setView(b.dataset.v)));
 // la stanza 3D occupa lo spazio sotto la barra dei filtri, che resta in vista
 function misuraStanza(){
   if (!document.body.classList.contains("stanza")) return;
-  const st = document.getElementById("stanza3d"), tools = document.querySelector(".tools");
-  const fissa = getComputedStyle(tools).position === "sticky" ? tools.offsetHeight : 0;
-  st.style.height = Math.max(420, innerHeight - fissa - 6) + "px";
-  scrollTo({top: st.getBoundingClientRect().top + scrollY - fissa - 3, behavior: "smooth"});
+  // a tutta pagina: niente da misurare, la tela segue la finestra
 }
 addEventListener("resize", () => requestAnimationFrame(misuraStanza));
 // comandi dentro la stanza: filtri (gli stessi della barra in alto), vista d'insieme, uscita
@@ -557,7 +555,7 @@ addEventListener("resize", () => requestAnimationFrame(misuraStanza));
     const b = e.target.closest("button"); if (!b) return;
     if (b.dataset.az === "filtri") { pan.hidden = !pan.hidden; bf.setAttribute("aria-expanded", String(!pan.hidden)); copia(); }
     if (b.dataset.az === "insieme") dispatchEvent(new Event("stanza:generale"));
-    if (b.dataset.az === "esci") { setView("grid"); scrollTo({top: 0, behavior: "smooth"}); }
+    if (b.dataset.az === "esci") setView("grid");
   });
   pan.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
