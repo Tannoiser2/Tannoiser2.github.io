@@ -37,6 +37,8 @@ def main(cartella):
     except Exception:
         giochi = []
     G = [(g["repo"], norm(g["repo"]), norm(g["titolo"])) for g in giochi]
+    mis_path = os.path.join(DORSI, "misure.json")      # misure vere, da strumenti/misure_dorsi.py
+    misure = json.load(open(mis_path, encoding="utf-8")) if os.path.exists(mis_path) else {}
     indice = []
     for f in sorted(os.listdir(cartella)):
         if not f.lower().endswith(".png"):
@@ -54,7 +56,10 @@ def main(cartella):
         out = file_di(nome)
         im.save(os.path.join(DORSI, out), "WEBP", quality=82, method=6)
         colore = "#%02x%02x%02x" % tuple(int(c) for c in ImageStat.Stat(im).mean[:3])
-        indice.append({"nome": nome, "file": out, "w": w, "h": h, "colore": colore, "repo": abb[nome]})
+        voce = {"nome": nome, "file": out, "w": w, "h": h, "colore": colore, "repo": abb[nome]}
+        if nome in misure:
+            voce.update({k: misure[nome][k] for k in ("a", "s", "p")})
+        indice.append(voce)
     json.dump(dict(sorted(abb.items())), open(abb_path, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     json.dump(indice, open(os.path.join(DORSI, "indice.json"), "w", encoding="utf-8"), ensure_ascii=False)
     print(f"{len(indice)} scatole, {sum(1 for x in indice if x['repo'])} abbinate a un gioco della ludoteca")

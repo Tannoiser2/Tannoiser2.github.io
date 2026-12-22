@@ -312,16 +312,16 @@ function dorsoDisegnato(titolo, tinta) {
 }
 
 function scatola(info, gioco) {
-  const piccola = /piccol/i.test(info.nome || "");
+  // misure vere dalle foto della libreria (a = altezza o lunghezza, s = spessore, p = profondità, in metri)
   const piatta = info.w > info.h;
-  const H = piccola ? PICCOLA : ALTA;
   let geo, dims;
+  const a = info.a || (/piccol/i.test(info.nome || "") ? PICCOLA : ALTA);
+  const sp = info.s || THREE.MathUtils.clamp(a * Math.min(info.w, info.h) / Math.max(info.w, info.h), 0.018, 0.15);
+  const p = info.p || Math.min(0.30, Math.max(0.1, a * 0.92));
   if (piatta) {                                         // scatola coricata: il dorso è orizzontale
-    const Lg = Math.min(0.32, CUBO - 0.01), T = THREE.MathUtils.clamp(Lg * info.h / info.w, 0.035, 0.14);
-    dims = {L: Lg, T, D: 0.31}; geo = new THREE.BoxGeometry(Lg, T, 0.31);
+    dims = {L: a, T: sp, D: p}; geo = new THREE.BoxGeometry(a, sp, p);
   } else {
-    const T = THREE.MathUtils.clamp(H * info.w / info.h, 0.018, 0.15);
-    dims = {L: T, T: H, D: piccola ? 0.13 : 0.30}; geo = new THREE.BoxGeometry(T, H, dims.D);
+    dims = {L: sp, T: a, D: p}; geo = new THREE.BoxGeometry(sp, a, p);
   }
   const fianco = new THREE.MeshStandardMaterial({color: info.colore || 0x555555, roughness: 0.8});
   const dorso = new THREE.MeshStandardMaterial({color: 0xffffff, roughness: 0.65});
