@@ -82,51 +82,66 @@ function tex(w, h, disegna, rip) {
   return t;
 }
 
-// La parete è componibile: moduli Kallax alti 5 cubi (2 o 4 colonne). La fila in basso è la base, con ante e
-// cassetti; le quattro file sopra tengono le scatole. Fra un modulo e l'altro, tratti di parete con quadri appesi.
-const RIGHE = 5;
+// La parete è componibile, come da IKEA: in basso un Kallax a terra alto 3 cubi (4 o 2 colonne), sopra moduli 2x2
+// appesi al muro (da 1,56 a 2,33 m). Qualche cubo della fila a terra ha ante, cassetti o cesti; fra una campata e
+// l'altra un tratto di parete con quadri appesi.
 const largh = col => col * CUBO + 2 * FO + (col - 1) * PI;
-const ALTO = RIGHE * CUBO + 2 * FO + (RIGHE - 1) * PI;
+const altez = righe => righe * CUBO + 2 * FO + (righe - 1) * PI;
+const SOSPESO = 1.56;
 const cubi = [];                                        // i cubi delle scatole, in ordine di riempimento
-const riservato = i => i % 9 === 6;                     // qualche cubo resta a miniature e piantine
+const riservato = i => i % 12 === 7;                    // qualche cubo resta a miniature e piantine
+const inserto = (c, k) => (c + k) % 3 === 0;            // cubi a terra chiusi da ante o cassetti
+const largCampata = col => col === 4 ? 2 * largh(2) + 0.01 : largh(2);
 
 function composizione(serve) {
-  // moduli per parete: [colonne] oppure "q" (tratto con quadri); si aggiungono moduli finché c'è posto
-  const fronte = [4, "q", 4, 2], sinistra = [2, 4, "q", 4];
-  const posti = l => l.filter(x => x !== "q").reduce((a, c) => a + c * (RIGHE - 1), 0);
+  const fronte = [4, "q", 4], sinistra = [4, "q", 2];
+  const posti = l => l.filter(x => x !== "q").reduce((a, c) => a + c * 5 - Math.ceil(c / 3), 0);
   let k = 0;
-  const libero = () => { const n = posti(fronte) + posti(sinistra); return n - Math.ceil(n / 9); };
-  while (libero() < serve) (k++ % 2 ? sinistra : fronte).push(k % 4 < 2 ? 4 : 2);
+  const libero = () => { const n = posti(fronte) + posti(sinistra); return n - Math.floor(n / 12); };
+  while (libero() < serve) (k++ % 2 ? sinistra : fronte).push(k % 3 === 2 ? 2 : 4);
   return {fronte, sinistra};
 }
 
 function costruisciStanza(serve) {
   const {fronte, sinistra} = composizione(serve);
-  const lung = l => 0.45 + l.reduce((a, x) => a + (x === "q" ? 0.95 : largh(x) + 0.02), 0);
+  const lung = l => 0.45 + l.reduce((a, x) => a + (x === "q" ? 0.95 : largCampata(x) + 0.03), 0);
   stanzaW = Math.max(4.2, lung(fronte) + 1.3);
   stanzaD = Math.max(4.2, lung(sinistra) + 1.3);
   const bianco = new THREE.MeshStandardMaterial({color: 0xf3f1ec, roughness: 0.75});
-  const moduli = [];
-  let a = 0.45;
+  const campate = [];
+  const campata = (col, k) => {                         // un gruppo nello spazio locale della campata
+    const g = new THREE.Group(), terra = kallax(bianco, col, 3), sopra = [];
+    g.add(terra);
+    for (let i = 0; i < col / 2; i++) {
+      const s = kallax(bianco, 2, 2); s.position.set(i * (largh(2) + 0.01), SOSPESO, 0); g.add(s); sopra.push(s);
+    }
+    if (col === 2) terra.position.x = 0; else terra.position.x = (largCampata(4) - largh(4)) / 2;
+    return {g, col, terra, sopra, k};
+  };
+  let a = 0.45, k = 0;
   for (const x of fronte) {                            // parete di fronte: dall'angolo verso destra
     if (x === "q") { quadri(new THREE.Vector3(a + 0.475, 0, 0.001), 0); a += 0.95; continue; }
-    const g = kallax(bianco, x); g.position.set(a, 0, 0); scena.add(g); moduli.push({g, col: x}); a += largh(x) + 0.02;
+    const c = campata(x, k++); c.g.position.set(a, 0, 0); scena.add(c.g); campate.push(c); a += largCampata(x) + 0.03;
   }
   const sx = [];
   a = 0.45;
   for (const x of sinistra) {                          // parete di sinistra: dall'angolo verso chi guarda
     if (x === "q") { quadri(new THREE.Vector3(0.001, 0, a + 0.475), Math.PI / 2); a += 0.95; continue; }
-    const g = kallax(bianco, x); g.rotation.y = Math.PI / 2; g.position.set(0, 0, a + largh(x)); scena.add(g);
-    sx.push({g, col: x}); a += largh(x) + 0.02;
+    const c = campata(x, k++); c.g.rotation.y = Math.PI / 2; c.g.position.set(0, 0, a + largCampata(x)); scena.add(c.g);
+    sx.push(c); a += largCampata(x) + 0.03;
   }
-  moduli.push(...sx.reverse());                         // a sinistra si legge dal fondo verso l'angolo
-  for (const m of moduli) {
-    unita.push(m.g);
-    for (let r = RIGHE - 1; r >= 1; r--) for (let c = 0; c < m.col; c++)
-      cubi.push({g: m.g, x: FO + c * (CUBO + PI), y: FO + r * (CUBO + PI)});
-    base(m);
+  campate.push(...sx.reverse());                        // a sinistra si legge dal fondo verso l'angolo
+  for (const c of campate) {
+    unita.push(c.g);
+    for (let r = 1; r >= 0; r--) for (const s of c.sopra) for (let q = 0; q < 2; q++)
+      cubi.push({g: s, x: FO + q * (CUBO + PI), y: FO + r * (CUBO + PI)});
+    for (let r = 2; r >= 0; r--) for (let q = 0; q < c.col; q++) {
+      if (r === 0 && inserto(q, c.k)) continue;
+      cubi.push({g: c.terra, x: FO + q * (CUBO + PI), y: FO + r * (CUBO + PI)});
+    }
+    base(c);
   }
-  rampicanti(moduli);
+  rampicanti(campate);
   // pavimento a listoni, pareti chiare con battiscopa
   const parquet = tex(1024, 512, (c, w, h) => {
     const righe = 8, alto = h / righe;
@@ -177,31 +192,38 @@ function costruisciStanza(serve) {
   scena.add(tavolo);
 }
 
-function kallax(mat, col) {
-  const W = largh(col), pezzi = [], add = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); pezzi.push(g); };
-  add(FO, ALTO, PROF, FO / 2, ALTO / 2, PROF / 2);
-  add(FO, ALTO, PROF, W - FO / 2, ALTO / 2, PROF / 2);
+function kallax(mat, col, righe) {
+  const W = largh(col), H = altez(righe), pezzi = [], add = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); pezzi.push(g); };
+  add(FO, H, PROF, FO / 2, H / 2, PROF / 2);
+  add(FO, H, PROF, W - FO / 2, H / 2, PROF / 2);
   add(W, FO, PROF, W / 2, FO / 2, PROF / 2);
-  add(W, FO, PROF, W / 2, ALTO - FO / 2, PROF / 2);
-  for (let i = 1; i < col; i++) add(PI, ALTO - 2 * FO, PROF, FO + i * CUBO + (i - 1) * PI + PI / 2, ALTO / 2, PROF / 2);
-  for (let i = 1; i < RIGHE; i++) add(W - 2 * FO, PI, PROF, W / 2, FO + i * CUBO + (i - 1) * PI + PI / 2, PROF / 2);
+  add(W, FO, PROF, W / 2, H - FO / 2, PROF / 2);
+  for (let i = 1; i < col; i++) add(PI, H - 2 * FO, PROF, FO + i * CUBO + (i - 1) * PI + PI / 2, H / 2, PROF / 2);
+  for (let i = 1; i < righe; i++) add(W - 2 * FO, PI, PROF, W / 2, FO + i * CUBO + (i - 1) * PI + PI / 2, PROF / 2);
   const g = new THREE.Group();
   g.add(new THREE.Mesh(mergeGeometries(pezzi), mat));
-  g.userData.W = W;
+  g.userData.W = W; g.userData.H = H;
   return g;
 }
 
 const rovere = () => new THREE.MeshStandardMaterial({color: 0xd9bf98, roughness: 0.7});
-function base(m) {                                      // la fila in basso: ante e cassetti in rovere chiaro
+function base(c) {                                      // a terra: ante, cassetti o cesti in qualche cubo
   const mat = rovere(), pomo = new THREE.MeshStandardMaterial({color: 0xbfb7aa, roughness: 0.3, metalness: 0.6});
-  for (let c = 0; c < m.col; c++) {
-    const x = FO + c * (CUBO + PI), cassetti = (c + m.col) % 3 === 1;
-    const n = cassetti ? 2 : 1, h = (CUBO - 0.004 * (n + 1)) / n;
+  const cesto = new THREE.MeshStandardMaterial({color: 0xb08a55, roughness: 0.95});
+  for (let q = 0; q < c.col; q++) {
+    if (!inserto(q, c.k)) continue;
+    const x = FO + q * (CUBO + PI), tipo = (q + c.k * 2) % 3;
+    if (tipo === 2) {                                   // cesto intrecciato
+      const b = new THREE.Mesh(new THREE.BoxGeometry(CUBO - 0.03, CUBO - 0.06, PROF - 0.06), cesto);
+      b.position.set(x + CUBO / 2, FO + (CUBO - 0.06) / 2, PROF / 2); c.terra.add(b);
+      continue;
+    }
+    const n = tipo === 1 ? 2 : 1, h = (CUBO - 0.004 * (n + 1)) / n;
     for (let k = 0; k < n; k++) {
       const a = new THREE.Mesh(new THREE.BoxGeometry(CUBO - 0.006, h, 0.018), mat);
-      a.position.set(x + CUBO / 2, FO + 0.004 + h / 2 + k * (h + 0.004), PROF - 0.01); m.g.add(a);
+      a.position.set(x + CUBO / 2, FO + 0.004 + h / 2 + k * (h + 0.004), PROF - 0.01); c.terra.add(a);
       const p = new THREE.Mesh(new THREE.SphereGeometry(0.009, 12, 8), pomo);
-      p.position.set(cassetti ? x + CUBO / 2 : (c % 2 ? x + 0.04 : x + CUBO - 0.04), a.position.y, PROF + 0.004); m.g.add(p);
+      p.position.set(n === 2 ? x + CUBO / 2 : (q % 2 ? x + 0.04 : x + CUBO - 0.04), a.position.y, PROF + 0.004); c.terra.add(p);
     }
   }
 }
@@ -269,22 +291,25 @@ function pianta(g, x, y, z, s) {                        // vasetto con foglie
 }
 
 // piante ricadenti sopra le librerie, con i tralci giù lungo i fianchi
-function rampicanti(moduli) {
+function rampicanti(campate) {                          // sopra i moduli appesi, tralci giù lungo i fianchi
   const foglia = new THREE.MeshStandardMaterial({color: 0x4a8a3f, roughness: 0.7, side: THREE.DoubleSide});
   const geo = new THREE.SphereGeometry(0.034, 8, 6);
-  const scelte = moduli.filter((m, i) => i === 0 || i === moduli.length - 1 || i % 3 === 1);
-  for (const [n, m] of scelte.entries()) {
-    const W = m.g.userData.W, lato = n % 2 ? 1 : 0;   // a destra o a sinistra del modulo
+  campate.forEach((c, n) => {
+    // sul ripiano a terra, sotto i moduli appesi, una piantina
+    pianta(c.terra, n % 2 ? 0.18 : c.terra.userData.W - 0.18, c.terra.userData.H, PROF / 2, 1.6);
+    if (n % 2 && n !== campate.length - 1) return;       // i rampicanti solo su metà delle campate
+    const m = n % 2 ? c.sopra[c.sopra.length - 1] : c.sopra[0];
+    const W = m.userData.W, Hm = m.userData.H, lato = n % 2 ? 1 : 0;
     const vx = lato ? W - 0.1 : 0.1;
-    pianta(m.g, vx, ALTO, PROF / 2, 2);
+    pianta(m, vx, Hm, PROF / 2, 2);
     const foglie = [];
-    for (const [tz, lun] of [[PROF * 0.8, 1.15 + (n % 3) * 0.2], [PROF * 0.45, 0.85], [PROF * 1.02, 0.6], [PROF * 0.62, 0.4]]) {
+    for (const [tz, lun] of [[PROF * 0.8, 1.0 + (n % 3) * 0.2], [PROF * 0.45, 0.75], [PROF * 1.02, 0.55], [PROF * 0.62, 0.35]]) {
       for (let k = 0; k < 46 * lun; k++) {
-        const t = k / (46 * lun), y = ALTO + 0.08 - t * lun * 1.05;
+        const t = k / (46 * lun), y = Hm + 0.08 - t * lun * 1.05;
         const x = (lato ? W + 0.015 : -0.015) + Math.sin(t * 9 + tz * 7) * 0.012 * (lato ? 1 : -1);
         foglie.push([x, y, tz + Math.sin(t * 5) * 0.03, t]);
       }
-      for (let k = 0; k < 12; k++) foglie.push([vx + (lato ? 1 : -1) * k * 0.009, ALTO + 0.09 - k * 0.002, tz, 0]);
+      for (let k = 0; k < 12; k++) foglie.push([vx + (lato ? 1 : -1) * k * 0.009, Hm + 0.09 - k * 0.002, tz, 0]);
     }
     const inst = new THREE.InstancedMesh(geo, foglia, foglie.length);
     const o = new THREE.Object3D();
@@ -292,8 +317,8 @@ function rampicanti(moduli) {
       o.position.set(x, y, z); o.rotation.set(k * 1.3, k * 0.7, 0.4); o.scale.set(1, 0.32, 0.75).multiplyScalar(1.25 + (k % 5) * 0.1 - t * 0.3);
       o.updateMatrix(); inst.setMatrixAt(k, o.matrix);
     });
-    m.g.add(inst);
-  }
+    m.add(inst);
+  });
 }
 
 // ---------- scatole ----------
