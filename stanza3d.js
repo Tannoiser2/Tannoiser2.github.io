@@ -43,6 +43,7 @@ export function avvia(contenitore, api) {
   adatta();
   eventi();
   addEventListener("ludo:mostra", () => { disponi(false); if (unita.length) vistaGenerale(); });
+  addEventListener("stanza:generale", () => { if (scelta) chiudi(); if (unita.length) vistaGenerale(); });
   let prima = performance.now();
   (function giro(t) {
     requestAnimationFrame(giro);
@@ -82,17 +83,17 @@ function tex(w, h, disegna, rip) {
 }
 
 function costruisciStanza(n) {
-  // prima la parete di sinistra (dal fondo verso l'angolo), poi quella di fronte (dall'angolo in là)
+  // si riempie prima la parete di fronte e poi quella di sinistra, partendo sempre dall'angolo
   const sx = Math.min(Math.floor(n / 2), 3), fr = n - sx;
   stanzaD = Math.max(4.2, 0.55 + sx * (LATO + 0.03) + 1.6);
   stanzaW = Math.max(4.2, 0.55 + fr * (LATO + 0.03) + 1.2);
   const bianco = new THREE.MeshStandardMaterial({color: 0xf3f1ec, roughness: 0.75});
-  for (let i = sx - 1; i >= 0; i--) {
-    const g = kallax(bianco); g.rotation.y = Math.PI / 2;
-    g.position.set(0, 0, 0.55 + i * (LATO + 0.03) + LATO); scena.add(g); unita.push(g);
-  }
   for (let i = 0; i < fr; i++) {
     const g = kallax(bianco); g.position.set(0.55 + i * (LATO + 0.03), 0, 0); scena.add(g); unita.push(g);
+  }
+  for (let i = 0; i < sx; i++) {
+    const g = kallax(bianco); g.rotation.y = Math.PI / 2;
+    g.position.set(0, 0, 0.55 + i * (LATO + 0.03) + LATO); scena.add(g); unita.push(g);
   }
   // pavimento a listoni, pareti chiare con battiscopa
   const parquet = tex(1024, 512, (c, w, h) => {
@@ -329,14 +330,27 @@ function tieniDentro() {
 }
 
 function inquadra() {
-  camera.position.set(stanzaW * 0.78, 1.6, stanzaD * 0.78);
+  if (camera.aspect < 1) camera.position.set(stanzaW * 1.05, 2.1, stanzaD * 1.05);
+  else camera.position.set(stanzaW * 0.78, 1.6, stanzaD * 0.78);
   ctrl.target.set(stanzaW * 0.28, 0.85, stanzaD * 0.28);
   ctrl.update();
 }
 
-function vistaGenerale() {                              // dopo un filtro: si torna a guardare tutte le librerie
-  volo = {t: 0, c0: camera.position.clone(), t0: ctrl.target.clone(),
-          c1: new THREE.Vector3(stanzaW * 0.78, 1.6, stanzaD * 0.78), t1: new THREE.Vector3(stanzaW * 0.28, 0.85, stanzaD * 0.28)};
+function vistaGenerale() {                              // dopo un filtro: si guardano le scatole rimaste
+  const vis = scatole.filter(m => m.visible), w = new THREE.Vector3();
+  const box3 = new THREE.Box3();
+  vis.forEach(m => { m.updateWorldMatrix(true, false); box3.expandByPoint(m.getWorldPosition(w)); });
+  let t1, c1;
+  if (vis.length && vis.length < scatole.length * 0.8) {
+    t1 = box3.getCenter(new THREE.Vector3()); t1.y = Math.max(0.6, t1.y);
+    const r = Math.max(0.8, box3.getSize(new THREE.Vector3()).length() / 2);
+    const dir = new THREE.Vector3(1, 0.35, 1).normalize();
+    c1 = t1.clone().addScaledVector(dir, r * 1.7 / Math.min(1, camera.aspect));
+  } else {
+    t1 = new THREE.Vector3(stanzaW * 0.28, 0.85, stanzaD * 0.28);
+    c1 = camera.aspect < 1 ? new THREE.Vector3(stanzaW * 1.05, 2.1, stanzaD * 1.05) : new THREE.Vector3(stanzaW * 0.78, 1.6, stanzaD * 0.78);
+  }
+  volo = {t: 0, c0: camera.position.clone(), t0: ctrl.target.clone(), c1, t1};
 }
 
 function vola(m) {

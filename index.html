@@ -214,6 +214,19 @@ body.libreria .empty{color:var(--muted)}
 #scaffale .az a.gioca{background:linear-gradient(180deg,#f3d98d,#c99a3e);color:#2b1a06;border-color:#c99a3e}
 
 /* ===== stanza 3D ===== */
+#stanza3d .com3d{position:absolute;right:12px;top:10px;z-index:4;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px;max-width:calc(100% - 24px)}
+#stanza3d .com3d button,#stanza3d .filtri3d button{font:inherit;font-size:14px;font-weight:600;padding:8px 13px;border-radius:9px;border:1px solid #8f6a24;background:rgba(31,19,10,.88);color:#f3e6c8;cursor:pointer;min-height:40px}
+#stanza3d .com3d button[aria-expanded=true]{background:linear-gradient(180deg,#f3d98d,#c99a3e);color:#2b1a06}
+#stanza3d .nf:not(:empty){margin-left:6px;padding:0 7px;border-radius:9px;background:#b8442c;color:#fff;font-size:12px}
+#stanza3d .filtri3d{position:absolute;right:12px;top:60px;z-index:5;width:min(320px,calc(100% - 24px));display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:12px;background:rgba(31,19,10,.97);box-shadow:0 0 0 2px #8f6a24,0 16px 30px rgba(0,0,0,.5)}
+#stanza3d .filtri3d[hidden]{display:none}
+#stanza3d .filtri3d input,#stanza3d .filtri3d select{font:inherit;font-size:15px;width:100%;min-height:40px;padding:7px 10px;border-radius:8px;border:1px solid #8f6a24;background:#f6efe2;color:#1f1a14}
+#stanza3d .filtri3d .r{display:flex;gap:8px;flex-wrap:wrap}
+#stanza3d .filtri3d .r button{flex:1 1 auto}
+#stanza3d .aiuto{transition:opacity .6s}
+#stanza3d .aiuto.via{opacity:0}
+@media (max-width:760px){#stanza3d .aiuto{top:auto;bottom:10px}}
+
 #stanza3d{display:none}
 body.stanza #gruppi-box,body.stanza #novita,body.stanza #empty{display:none!important}
 body.stanza #stanza3d{display:block;position:relative;width:100vw;margin:16px calc(50% - 50vw) 0;height:min(calc(100vh - 190px),900px);min-height:420px;background:#221b15;overflow:hidden}
@@ -305,6 +318,17 @@ footer p{margin:0 0 6px;max-width:760px}
 
   <div id="gruppi-box"></div>
   <div id="stanza3d"><div class="tela"></div><div class="scheda3d" aria-live="polite"></div>
+    <div class="com3d">
+      <button type="button" data-az="filtri" aria-expanded="false">Filtri<span class="nf"></span></button>
+      <button type="button" data-az="insieme">Vista d'insieme</button>
+      <button type="button" data-az="esci">Esci dalla stanza</button>
+    </div>
+    <div class="filtri3d" hidden>
+      <input type="search" data-per="q" placeholder="Cerca un gioco" aria-label="Cerca un gioco">
+      <select data-per="modo" aria-label="Modo"></select><select data-per="genere" aria-label="Genere"></select>
+      <select data-per="gioc" aria-label="Giocatori"></select><select data-per="gruppi" aria-label="Raggruppa"></select>
+      <div class="r"><button type="button" data-az="azzera">Azzera i filtri</button><button type="button" data-az="chiudifiltri">Chiudi</button></div>
+    </div>
     <p class="aiuto">Trascina per girarti, pizzica o usa la rotella per avvicinarti, due dita o tasto destro per spostarti. Tocca una scatola per la scheda, toccala di nuovo per giocare.</p></div>
 </main>
 
@@ -512,6 +536,38 @@ function misuraStanza(){
   scrollTo({top: st.getBoundingClientRect().top + scrollY - fissa - 3, behavior: "smooth"});
 }
 addEventListener("resize", () => requestAnimationFrame(misuraStanza));
+// comandi dentro la stanza: filtri (gli stessi della barra in alto), vista d'insieme, uscita
+(function(){
+  const st = document.getElementById("stanza3d"), pan = st.querySelector(".filtri3d"), bf = st.querySelector('[data-az="filtri"]');
+  const copia = () => {
+    pan.querySelectorAll("[data-per]").forEach(el => {
+      const o = $(el.dataset.per);
+      if (el.tagName === "SELECT" && el.options.length !== o.options.length) el.innerHTML = o.innerHTML;
+      el.value = o.value;
+    });
+    const n = [stato.q, stato.modo !== "all", stato.genere, stato.gioc].filter(Boolean).length;
+    st.querySelector(".nf").textContent = n || "";
+  };
+  pan.addEventListener("input", e => {
+    const el = e.target.closest("[data-per]"); if (!el) return;
+    const o = $(el.dataset.per); o.value = el.value;
+    o.dispatchEvent(new Event(el.tagName === "INPUT" ? "input" : "change"));
+  });
+  st.querySelector(".com3d").addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.az === "filtri") { pan.hidden = !pan.hidden; bf.setAttribute("aria-expanded", String(!pan.hidden)); copia(); }
+    if (b.dataset.az === "insieme") dispatchEvent(new Event("stanza:generale"));
+    if (b.dataset.az === "esci") { setView("grid"); scrollTo({top: 0, behavior: "smooth"}); }
+  });
+  pan.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.az === "azzera") { Object.assign(stato, {q: "", modo: "all", genere: "", gioc: ""}); $("q").value = ""; mostra(); }
+    if (b.dataset.az === "chiudifiltri") { pan.hidden = true; bf.setAttribute("aria-expanded", "false"); }
+  });
+  addEventListener("ludo:mostra", copia);
+  const aiuto = st.querySelector(".aiuto");
+  st.addEventListener("pointerdown", () => setTimeout(() => aiuto.classList.add("via"), 4000), {once: true});
+})();
 try { setView(localStorage.getItem("ludoteca-vista") || "grid"); } catch (e) { setView("grid"); }
 fetch("stato.json", {cache: "no-cache"}).then(r => r.json()).then(st => {
   const n = $("bggnote");
