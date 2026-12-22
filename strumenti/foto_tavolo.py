@@ -14,20 +14,37 @@ DEST = os.path.join(QUI, "tavolo")
 UA = {"User-Agent": "ludoteca"}
 
 
-def leggi(url):
-    with urllib.request.urlopen(urllib.request.Request(url, headers=UA), timeout=60) as r:
+TOKEN = os.environ.get("BGG_TOKEN", "")
+
+
+def leggi(url, bgg=False):
+    h = dict(UA, Accept="application/json")
+    if bgg and TOKEN:
+        h["Authorization"] = "Bearer " + TOKEN
+    with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=60) as r:
         return r.read()
 
 
+# indirizzi provati per la galleria (BGG li cambia ogni tanto): si tiene il primo che risponde
+BASI = ["https://api.geekdo.com/api/images", "https://boardgamegeek.com/api/images"]
+base_buona = None
+
+
 def galleria(bid, tag):
-    q = urllib.parse.urlencode({"ajax": 1, "gallery": "game", "nosession": 1, "objectid": bid, "objecttype": "thing",
-                                "pageid": 1, "showcount": 12, "sort": "hot", "tag": tag})
-    try:
-        d = json.loads(leggi("https://api.geekdo.com/api/images?" + q))
-    except Exception as e:
-        print(f"  galleria {bid} {tag}: {e}")
-        return []
-    return d.get("images") or []
+    global base_buona
+    for base in ([base_buona] if base_buona else BASI):
+        for gal in ("game", "all"):
+            q = urllib.parse.urlencode({"ajax": 1, "gallery": gal, "nosession": 1, "objectid": bid, "objecttype": "thing",
+                                        "pageid": 1, "showcount": 12, "size": "original", "sort": "hot", "tag": tag})
+            try:
+                d = json.loads(leggi(base + "?" + q, bgg=True))
+            except Exception as e:
+                if not base_buona:
+                    print(f"  {base} {gal} {tag}: {e}")
+                continue
+            base_buona = base
+            return d.get("images") or []
+    return []
 
 
 def url_immagine(im):
