@@ -612,6 +612,30 @@ function eventi() {
     if (e.target.closest("[data-chiudi]")) chiudi();
   });
   addEventListener("keydown", e => { if (e.key === "Escape" && scelta) chiudi(); });
+  // telecomando (lo chiama index.html): frecce da una scatola alla vicina sullo schermo, OK per aprire e giocare
+  window.STANZA3D = {
+    muovi(dx, dy) {
+      const vis = scatole.filter(m => m.visible), w = new THREE.Vector3(), pos = m => { m.getWorldPosition(w).project(camera); return {x: w.x, y: -w.y, z: w.z}; };
+      if (!vis.length) return;
+      let migliore = null, punti = Infinity;
+      if (!scelta) {                                    // la prima: quella più al centro dello schermo
+        for (const m of vis) { const p = pos(m); if (p.z > 1) continue; const d = Math.hypot(p.x, p.y); if (d < punti) { punti = d; migliore = m; } }
+      } else {
+        const o = pos(scelta);
+        for (const m of vis) {
+          if (m === scelta) continue;
+          const p = pos(m); if (p.z > 1) continue;
+          const lungo = (p.x - o.x) * dx + (p.y - o.y) * dy, largo = Math.abs((p.x - o.x) * dy) + Math.abs((p.y - o.y) * dx);
+          if (lungo <= 0.002) continue;
+          const d = lungo + largo * 3;
+          if (d < punti) { punti = d; migliore = m; }
+        }
+      }
+      if (migliore) scegli(migliore);
+    },
+    ok() { if (scelta && scelta.userData.gioco) location.href = scelta.userData.gioco.gioca; else this.muovi(0, 0); },
+    indietro() { if (scelta) { chiudi(); return true; } return false; },
+  };
 }
 
 function scegli(m) {

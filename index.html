@@ -41,6 +41,9 @@ h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(32px,5vw,5
 .stat b{display:block;font-family:Fraunces,Georgia,serif;font-size:28px;line-height:1}
 .stat span{font-size:13px;color:var(--muted)}
 .btn:focus-visible,.view button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* fuoco ben visibile da lontano, per chi usa il telecomando o le frecce */
+a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,label:has(input:focus-visible){outline:4px solid #e0a526!important;outline-offset:3px;box-shadow:0 0 0 7px rgba(224,165,38,.3);border-radius:8px}
+.card:has(:focus-visible){box-shadow:0 0 0 3px #e0a526,var(--shadow)}
 .gtags{display:flex;gap:4px;flex-wrap:wrap;margin:0}
 .gtags span{font-size:11px;font-weight:600;letter-spacing:.02em;color:var(--muted);background:var(--local-bg);padding:2px 8px;border-radius:999px}
 .empty{color:var(--muted);padding:20px 0}
@@ -330,7 +333,7 @@ footer p{margin:0 0 6px;max-width:760px}
       <select data-per="gioc" aria-label="Giocatori"></select><select data-per="gruppi" aria-label="Raggruppa"></select>
       <div class="r"><button type="button" data-az="azzera">Azzera i filtri</button><button type="button" data-az="chiudifiltri">Chiudi</button></div>
     </div>
-    <p class="aiuto">Trascina per girarti, pizzica o usa la rotella per avvicinarti, due dita o tasto destro per spostarti. Tocca una scatola per la scheda, toccala di nuovo per giocare.</p></div>
+    <p class="aiuto">Trascina per girarti, pizzica o usa la rotella per avvicinarti, due dita o tasto destro per spostarti. Tocca una scatola per la scheda, toccala di nuovo per giocare. Col telecomando: frecce per passare da una scatola all’altra, OK per giocare, Indietro per uscire.</p></div>
 </main>
 
 <footer>
@@ -510,11 +513,89 @@ $("q").addEventListener("input", e => { clearTimeout(attesa); attesa = setTimeou
 document.addEventListener("keydown", e => {   // «/» porta alla ricerca
   if (e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("q").focus(); }
 });
+// Telecomando della TV (e frecce della tastiera): le frecce spostano il fuoco sull'elemento più vicino
+// in quella direzione, OK/Invio apre, Indietro chiude la scheda o esce dalla stanza 3D.
+const FRECCE = {ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1], Left: [-1, 0], Right: [1, 0], Up: [0, -1], Down: [0, 1]};
+const INDIETRO = new Set([461, 10009, 166, 8]);    // LG, Samsung, Android TV/Fire TV, Backspace
+let vistaPrima = "grid";
+function fuocabili(){
+  const d = document.querySelector("dialog[open]");
+  const dentro = d || (document.body.classList.contains("stanza") ? $("stanza3d") : document);
+  return [...dentro.querySelectorAll("a[href],button,input,select")].filter(el => {
+    if (el.disabled || (!d && !document.body.classList.contains("stanza") && el.closest("#stanza3d"))) return false;
+    const r = el.getBoundingClientRect();
+    if (el.type === "checkbox") return r.width > 0 || el.closest("label").getBoundingClientRect().width > 0;
+    return r.width > 0 && r.height > 0 && getComputedStyle(el).visibility !== "hidden";
+  });
+}
+function rettangolo(el){ return (el.type === "checkbox" ? el.closest("label") : el).getBoundingClientRect(); }
+function spostaFuoco(dx, dy){
+  const tutti = fuocabili(), ora = document.activeElement;
+  if (!tutti.includes(ora)) {                        // primo tasto: la prima scheda visibile sullo schermo
+    const primo = tutti.find(el => { const r = rettangolo(el); return el.closest(".grid") && r.bottom > 0 && r.top < innerHeight; }) || tutti[0];
+    if (primo) { primo.focus({preventScroll: true}); primo.scrollIntoView({block: "nearest"}); }
+    return;
+  }
+  const o = rettangolo(ora), ox = o.left + o.width / 2, oy = o.top + o.height / 2;
+  let migliore = null, punti = Infinity;
+  for (const el of tutti) {
+    if (el === ora) continue;
+    const r = rettangolo(el), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    // deve stare davvero da quella parte: oltre il bordo, non solo col centro
+    const oltre = dx > 0 ? r.left >= o.right - 4 : dx < 0 ? r.right <= o.left + 4 : dy > 0 ? r.top >= o.bottom - 4 : r.bottom <= o.top + 4;
+    if (!oltre) continue;
+    const lungo = dx ? (x - ox) * dx : (y - oy) * dy;
+    const sovrapp = dx ? Math.max(0, Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top)) : Math.max(0, Math.min(r.right, o.right) - Math.max(r.left, o.left));
+    const largo = dx ? Math.abs(y - oy) : Math.abs(x - ox);
+    const d = lungo + largo * (sovrapp > 0 ? 0.5 : 2.5);
+    if (d < punti) { punti = d; migliore = el; }
+  }
+  if (migliore) {
+    migliore.focus({preventScroll: true});
+    const r = rettangolo(migliore);
+    if (r.top < 90 || r.bottom > innerHeight - 30) migliore.scrollIntoView({block: "center", behavior: "smooth"});
+    else if (r.left < 0 || r.right > innerWidth) migliore.scrollIntoView({inline: "center", block: "nearest", behavior: "smooth"});
+  }
+}
+document.addEventListener("keydown", e => {
+  const a = document.activeElement, tag = a && a.tagName;
+  const stanza = document.body.classList.contains("stanza"), pannello = stanza && !$("stanza3d").querySelector(".filtri3d").hidden;
+  if (INDIETRO.has(e.keyCode) || e.key === "GoBack" || e.key === "BrowserBack" || (e.key === "Escape" && stanza)) {
+    if (e.keyCode === 8 && (tag === "INPUT" || tag === "SELECT")) return;
+    const d = document.querySelector("dialog[open]");
+    if (d) { e.preventDefault(); d.close(); return; }
+    if (stanza) {
+      e.preventDefault();
+      if (pannello) { $("stanza3d").querySelector(".filtri3d").hidden = true; return; }
+      if (!(window.STANZA3D && window.STANZA3D.indietro())) setView(vistaPrima);
+      return;
+    }
+    if (e.keyCode === 8) e.preventDefault();
+    return;
+  }
+  const f = FRECCE[e.key];
+  if (stanza && !pannello && window.STANZA3D && (!a || !a.closest("#stanza3d") || a.closest(".tela") || a === document.body)) {
+    if (f) { e.preventDefault(); window.STANZA3D.muovi(f[0], f[1]); }
+    else if (e.key === "Enter") { e.preventDefault(); window.STANZA3D.ok(); }
+    return;
+  }
+  if (!f) return;
+  if (tag === "INPUT" && a.type !== "checkbox" && f[0]) {        // nel campo di ricerca destra e sinistra muovono il cursore, fino in fondo
+    const fine = f[0] > 0 ? a.selectionStart >= a.value.length : a.selectionEnd <= 0;
+    if (!fine) return;
+  }
+  e.preventDefault();
+  spostaFuoco(f[0], f[1]);
+});
 try { Object.assign(stato, JSON.parse(localStorage.getItem(SOLO_CONV ? "ludoteca-stato-conv" : "ludoteca-stato") || "{}"), {q: ""}); } catch (e) {}
 
 // vista a copertine, a muro o a elenco (ricordata nel browser)
 const vbtn = document.querySelectorAll(".view button");
 function setView(v){
+  if (v === "stanza" && !document.body.classList.contains("stanza")) {
+    vistaPrima = ["grid", "wall", "libreria", "list"].find(x => x === "grid" ? !["list", "wall", "libreria"].some(c => document.body.classList.contains(c)) : document.body.classList.contains(x)) || "grid";
+    if (document.activeElement) document.activeElement.blur();   // le frecce passano alle scatole
+  }
   document.body.classList.toggle("list", v === "list");
   document.body.classList.toggle("wall", v === "wall");
   document.body.classList.toggle("libreria", v === "libreria");
