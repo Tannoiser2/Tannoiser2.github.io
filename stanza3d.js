@@ -172,7 +172,7 @@ function costruisciStanza() {
   // piante grandi a terra, in fondo a ciascuna parete (si spostano quando i filtri tolgono librerie)
   for (const muro of ["f", "s"]) {
     const g = new THREE.Group(); scena.add(g);
-    piantaVera(g, 0, 0, 0, 1.05, 0.6, muro === "f" ? 3 : 4, true);
+    piantaVera(g, 0, 0, 0, 1.5, 0.75, muro === "f" ? 0 : 1, true);
     piantaTerra[muro] = g;
   }
   // pavimento a listoni, pareti chiare con battiscopa
@@ -286,11 +286,12 @@ function quadri(centro, rot, accanto) {
 }
 
 // piante vere (modelli 3D CC0 di Poly Haven, in piante/): alcune hanno già il vaso, alle altre se ne dà uno
-const PIANTE = [
-  {f: "potted_plant_01"}, {f: "calathea_orbifolia_01", vaso: 0xe9e4da}, {f: "potted_plant_02"},
-  {f: "anthurium_botany_01", vaso: 0x2f3438}, {f: "pachira_aquatica_01", vaso: 0xd8d2c6}, {f: "fern_02", vaso: 0xb8613d},
-  {f: "potted_plant_04"}, {f: "shrub_sorrel_01", vaso: 0x6f7a6a},
+const PIANTE = [                                       // parti: per i modelli che sono una fila di piante, quale tenere
+  {f: "potted_plant_02"}, {f: "calathea_orbifolia_01", parti: ["_01_a"], vaso: 0xe9e4da},
+  {f: "anthurium_botany_01", parti: ["_01_b"], vaso: 0x2f3438}, {f: "potted_plant_04"},
+  {f: "fern_02", parti: ["_02_b"], vaso: 0xb8613d}, {f: "pachira_aquatica_01", parti: ["bark_b", "leaves_b"], vaso: 0xd8d2c6},
 ];
+const GRANDI = [{f: "potted_plant_01"}, {f: "pachira_aquatica_01", parti: ["bark_d", "leaves_d"], vaso: 0xd9d3c7}];
 const caricatore = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), modelli = new Map();
 function modello(f) {
   if (!modelli.has(f)) modelli.set(f, new Promise(ok => caricatore.load(`piante/${f}.glb`, g => {
@@ -309,13 +310,15 @@ function vasoNuovo(colore, r, h) {                      // vaso liscio di cerami
 }
 // una pianta nel punto (x, y, z) del gruppo, entro alto x largo (m); n sceglie quale
 function piantaVera(gr, x, y, z, alto, largo, n, grande) {
-  const tipo = grande ? PIANTE[5] : PIANTE[n % PIANTE.length];
+  const tipo = grande ? GRANDI[n % 2] : PIANTE[n % PIANTE.length];
   const posto = new THREE.Group(); posto.position.set(x, y, z); posto.rotation.y = n * 1.7; gr.add(posto);
   modello(tipo.f).then(sc => {
     if (!sc) return;
-    const p = sc.clone(true), b = new THREE.Box3().setFromObject(p), d = b.getSize(new THREE.Vector3());
-    const vh = tipo.vaso ? (grande ? 0.34 : alto * 0.34) : 0, vr = grande ? 0.17 : Math.min(largo * 0.4, vh * 0.62);
-    const s = Math.min((alto - vh * 0.9) / d.y, (grande ? 0.9 : largo * (tipo.vaso ? 1.5 : 1)) / Math.max(d.x, d.z));
+    const p = sc.clone(true);
+    if (tipo.parti) p.children.slice().forEach(o => { if (!tipo.parti.some(x => o.name.endsWith(x))) p.remove(o); });
+    const b = new THREE.Box3().setFromObject(p), d = b.getSize(new THREE.Vector3());
+    const vh = tipo.vaso ? (grande ? 0.32 : alto * 0.34) : 0, vr = grande ? 0.16 : Math.min(largo * 0.4, vh * 0.62);
+    const s = Math.min((alto - vh * 0.9) / d.y, (grande ? 0.95 : largo * (tipo.vaso ? 1.5 : 1)) / Math.max(d.x, d.z));
     p.scale.setScalar(s);
     p.position.set(-(b.min.x + d.x / 2) * s, -b.min.y * s + vh * 0.9, -(b.min.z + d.z / 2) * s);
     posto.add(p);
