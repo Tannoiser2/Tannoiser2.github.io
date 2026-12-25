@@ -1520,6 +1520,72 @@
     },
 
     // ============================================================================
+    // ARENA DEI DUELLANTI (repository Unmatched)
+    // radice: arena
+    // Diversa dalla regola comune perché le mani dei giocatori sono segrete: la stanza non è leggibile
+    // per intero. labels/<uid> lo legge solo quel giocatore (e chi ha aperto la stanza), acts solo chi
+    // ha aperto la stanza; game e status li scrive solo chi ha aperto la stanza.
+    // ============================================================================
+    "arena": {
+      "rooms": {
+        "$code": {
+          ".write": "auth != null && data.child('host').val() === auth.uid && !newData.exists()",
+          ".validate": "$code.length === 4",
+          "host": {
+            ".read": "auth != null",
+            ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
+          },
+          "created": {
+            ".read": "auth != null",
+            ".write": "auth != null && !data.exists()"
+          },
+          "status": {
+            ".read": "auth != null",
+            ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+            ".validate": "newData.isString() && newData.val().length <= 12"
+          },
+          "open": {
+            ".read": "auth != null",
+            ".write": "auth != null && newData.parent().child('host').val() === auth.uid"
+          },
+          "cfg": {
+            ".read": "auth != null",
+            ".write": "auth != null && newData.parent().child('host').val() === auth.uid",
+            ".validate": "newData.isString() && newData.val().length <= 4000"
+          },
+          "game": {
+            ".read": "auth != null",
+            ".write": "auth != null && newData.parent().child('host').val() === auth.uid"
+          },
+          "labels": {
+            "$uid": {
+              ".read": "auth != null && ($uid === auth.uid || root.child('arena/rooms/' + $code + '/host').val() === auth.uid)",
+              ".write": "auth != null && root.child('arena/rooms/' + $code + '/host').val() === auth.uid",
+              ".validate": "newData.isString() && newData.val().length <= 200000"
+            }
+          },
+          "seats": {
+            ".read": "auth != null",
+            "$i": {
+              ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || data.child('uid').val() === auth.uid || root.child('arena/rooms/' + $code + '/host').val() === auth.uid)",
+              ".validate": "newData.hasChildren(['uid', 'name']) && newData.child('name').isString() && newData.child('name').val().length <= 24"
+            }
+          },
+          "acts": {
+            ".read": "auth != null && root.child('arena/rooms/' + $code + '/host').val() === auth.uid",
+            "$n": {
+              ".write": "auth != null && !data.exists() && newData.exists() && root.child('arena/rooms/' + $code + '/seats/' + newData.child('s').val() + '/uid').val() === auth.uid",
+              ".validate": "newData.hasChildren(['s', 'k', 'v']) && newData.child('k').isString() && newData.child('k').val().length <= 4 && newData.child('v').isString() && newData.child('v').val().length <= 40"
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+
+    // ============================================================================
     // REGOLA COMUNE PER TUTTI GLI ALTRI GIOCHI
     // stanze (seats+acts con o senza k, members+log, turns/plans), salvataggi/<uid>, campagne/<codice>, partite/<codice>. Oggi la usano: Awful Green Things, Cascadia, Clash of Cultures, Colosseum, Delta-V, El Grande, Freedom in the Galaxy, Ghouls, Intent to Kill, Principi di Firenze, Rebellion, Seven Kingdoms, Tindaya, Titans, Triplanetary, Village, WunderWaffen, L'Ultimo Brindisi (radice delitto, segreti dei telefoni in labels)...
     // radice: $game
