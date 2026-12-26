@@ -250,9 +250,12 @@ def dorsi_dalle_copertine(out, giochi):
         if g["repo"] in hanno or not g.get("img"):
             continue
         try:
-            h = sum(map(ord, g["repo"]))
-            a, s, p = 0.295, 0.05 + (h % 5) * 0.01, 0.295     # misure tipiche di una scatola quadrata
-            im = dorso(os.path.join(out, g["img"].split("?")[0]), a, s)
+            # misure stimate dal peso BGG: i giochi leggeri hanno scatole più piccole e sottili, i pesanti più spesse
+            peso = (g.get("bgg") or {}).get("peso") or 2.5
+            a = 0.20 if peso < 1.3 else 0.24 if peso < 1.7 else 0.30
+            s = round(min(0.11, max(0.045, 0.04 + 0.014 * peso)), 3)
+            p = a
+            im = dorso(os.path.join(out, g["img"].split("?")[0]), a, s, g["titolo"])
             nome = f"auto/{g['repo']}.webp"
             im.save(os.path.join(out, "dorsi", nome), quality=82)
             c = im.resize((1, 1)).getpixel((0, 0))

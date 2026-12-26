@@ -30,7 +30,7 @@ jobs:
           LUDOTECA_TOKEN: ${{ secrets.LUDOTECA_TOKEN }}
           BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
         run: |
-          pip install --quiet pillow numpy || true
+          pip install --quiet pillow numpy rapidocr-onnxruntime || pip install --quiet pillow numpy || true
           python3 strumenti/costruisci.py _site
       # Ludoteca privata: con i segreti CLOUDFLARE_API_TOKEN e CLOUDFLARE_ACCOUNT_ID e il dominio in
       # cloudflare.json pubblica la stessa pagina sul dominio privato e aggiorna chi può entrare.
