@@ -18,6 +18,8 @@ const TIPI = {
   jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml", ico: "image/x-icon",
   ogg: "audio/ogg", mp3: "audio/mpeg", wav: "audio/wav", woff2: "font/woff2", ttf: "font/ttf", txt: "text/plain",
 };
+import SALA from "./sala.html";   // pagina comune di /richiesta e /richieste (muro di copertine e scheda)
+const sala = (modo, titolo) => html(SALA.replaceAll("__MODO__", modo).replaceAll("__TITOLO__", titolo));
 const R_RICHIESTE = "_accessi/richieste.json", R_AMMESSI = "_accessi/ammessi.json";
 const NOME_APP = "Ludoteca", NOME_REGOLA = "Ammessi dalle richieste";
 const MAX_ATTESA = 300;
@@ -150,60 +152,6 @@ button:disabled{opacity:.5;cursor:default}
 a{color:var(--accent)}
 </style>`;
 
-// slug di un repository come in strumenti/giochi_r2.py e costruisci.py
-const JS_COMUNE = `
-const slug = r => r.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/^-+|-+$/g, "");
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let GIOCHI = [];
-const caricaGiochi = () => fetch("https://tannoiser2.github.io/giochi.json").then(r => r.json())
-  .then(g => { GIOCHI = g.map(x => ({slug: slug(x.repo), titolo: x.titolo})).sort((a, b) => a.titolo.localeCompare(b.titolo, "it")); })
-  .catch(() => { GIOCHI = []; });
-const titolo = s => (GIOCHI.find(g => g.slug === s) || {}).titolo || s;
-const caselle = (nome, scelti) => GIOCHI.map(g => '<label><input type="checkbox" name="' + nome + '" value="' + g.slug + '"' + (scelti.includes(g.slug) ? " checked" : "") + '><span>' + esc(g.titolo) + '</span></label>').join("");
-`;
-
-function paginaRichiesta() {
-  return html(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Chiedi di entrare · La ludoteca digitale</title>${STILE}</head><body><div class="wrap">
-<h1>Chiedi di entrare nella ludoteca</h1>
-<p class="lede">La ludoteca digitale è privata. Lascia il tuo nome e la tua email: se la richiesta viene accettata, potrai entrare scrivendo la tua email nella pagina d'ingresso e il codice che ti arriverà per posta.</p>
-<form class="box" id="f">
-  <label for="nome">Nome</label><input type="text" id="nome" maxlength="80" required>
-  <label for="email">Email</label><input type="email" id="email" maxlength="200" required>
-  <label for="messaggio">Messaggio (facoltativo)</label><textarea id="messaggio" maxlength="1000" placeholder="Chi sei, come conosci la ludoteca…"></textarea>
-  <label>Giochi che ti interessano (facoltativo)</label><div class="giochi" id="giochi"><span class="muted">Carico l'elenco…</span></div>
-  <input class="nascosto" type="text" id="sito" tabindex="-1" autocomplete="off" aria-hidden="true">
-  <div class="row"><button type="submit" id="invia">Invia la richiesta</button></div>
-  <p class="msg" id="esito" role="status"></p>
-</form>
-<h2>Hai già chiesto?</h2>
-<form class="box" id="s">
-  <label for="email2">La tua email</label><input type="email" id="email2" maxlength="200" required>
-  <div class="row"><button type="submit" class="sec">Controlla</button></div>
-  <p class="msg" id="esito2" role="status"></p>
-</form>
-<p class="muted">Sei già ammesso? <a href="/">Entra nella ludoteca</a>.</p>
-</div><script>${JS_COMUNE}
-caricaGiochi().then(() => { document.getElementById("giochi").innerHTML = GIOCHI.length ? caselle("g", []) : '<span class="muted">Elenco non disponibile: scrivilo nel messaggio.</span>'; });
-const manda = d => fetch(location.pathname, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(d)}).then(r => r.json());
-document.getElementById("f").addEventListener("submit", e => {
-  e.preventDefault();
-  const b = document.getElementById("invia"), o = document.getElementById("esito");
-  b.disabled = true; o.className = "msg"; o.textContent = "Invio…";
-  manda({azione: "invia", nome: nome.value, email: email.value, messaggio: messaggio.value, sito: sito.value,
-         giochi: [...document.querySelectorAll('input[name=g]:checked')].map(i => i.value)})
-    .then(r => { o.className = "msg " + (r.ok ? "ok" : "err"); o.textContent = r.testo; if (r.ok) e.target.reset(); })
-    .catch(() => { o.className = "msg err"; o.textContent = "Non riesco a inviare la richiesta. Riprova fra poco."; })
-    .finally(() => { b.disabled = false; });
-});
-document.getElementById("s").addEventListener("submit", e => {
-  e.preventDefault();
-  const o = document.getElementById("esito2");
-  manda({azione: "stato", email: email2.value}).then(r => { o.className = "msg " + (r.ok ? "ok" : ""); o.textContent = r.testo; })
-    .catch(() => { o.textContent = "Non riesco a controllare. Riprova fra poco."; });
-});
-</script></body></html>`);
-}
-
 async function postRichiesta(req, env) {
   let d;
   try { d = await req.json(); } catch (e) { return json({ok: false, testo: "Richiesta non valida."}, 400); }
@@ -213,10 +161,11 @@ async function postRichiesta(req, env) {
   const ric = await leggiJSON(env, R_RICHIESTE, []);
   const gia = ric.find(r => r.email === email);
   if (d.azione === "stato") {
-    if (amm[email] || liberi(env).includes(email)) return json({ok: true, testo: "La tua richiesta è stata accettata: entra nella ludoteca con questa email."});
-    if (gia && gia.stato === "rifiutata") return json({ok: false, testo: "La tua richiesta non è stata accettata."});
-    if (gia) return json({ok: false, testo: "La tua richiesta è in attesa."});
-    return json({ok: false, testo: "Non risulta nessuna richiesta con questa email."});
+    if (liberi(env).includes(email)) return json({ok: true, esito: "si", giochi: "tutti", testo: "Sei ammesso: entra nella ludoteca con questa email."});
+    if (amm[email]) return json({ok: true, esito: "si", giochi: amm[email].giochi, testo: "La tua richiesta è stata accettata: entra nella ludoteca con questa email. Le targhette verdi sono i giochi che puoi aprire."});
+    if (gia && gia.stato === "rifiutata") return json({ok: false, esito: "no", testo: "La tua richiesta non è stata accettata."});
+    if (gia) return json({ok: false, esito: "attesa", giochi: gia.giochi || [], testo: "La tua richiesta è in attesa: riprova più tardi."});
+    return json({ok: false, esito: "nessuna", testo: "Non risulta nessuna richiesta con questa email."});
   }
   if (d.azione !== "invia") return json({ok: false, testo: "Richiesta non valida."}, 400);
   if (d.sito) return json({ok: true, testo: "Richiesta ricevuta."});  // trappola per i programmi automatici
@@ -233,64 +182,6 @@ async function postRichiesta(req, env) {
   }
   await scriviJSON(env, R_RICHIESTE, ric);
   return json({ok: true, testo: "Richiesta ricevuta. Ti avviseranno quando sarà accettata; puoi anche ricontrollare qui sotto."});
-}
-
-function paginaRichieste() {
-  return html(`<!doctype html><html lang="it"><head><meta charset="utf-8"><title>Richieste · La ludoteca digitale</title>${STILE}</head><body><div class="wrap">
-<p class="muted"><a href="/">Torna alla ludoteca</a> · indirizzo da dare a chi vuole entrare: <b id="link"></b></p>
-<h1>Richieste di ingresso</h1>
-<p class="lede">Accetta chi vuoi far entrare e scegli a quali giochi: dopo pochi secondi può entrare con la sua email e il codice che gli arriva per posta. Chi è in <code>cloudflare.json</code> entra comunque ovunque.</p>
-<p class="msg" id="esito" role="status"></p>
-<h2>In attesa <span class="muted" id="n1"></span></h2><div id="attesa"></div>
-<h2>Ammessi <span class="muted" id="n2"></span></h2><div id="ammessi"></div>
-<h2>Rifiutate <span class="muted" id="n3"></span></h2><div id="rifiutate"></div>
-</div><script>${JS_COMUNE}
-document.getElementById("link").textContent = location.origin + "/richiesta";
-const $ = id => document.getElementById(id);
-let DATI = {richieste: [], ammessi: {}};
-const data = s => s ? new Date(s).toLocaleDateString("it-IT", {day: "numeric", month: "short", year: "numeric"}) : "";
-function scheda(chiave, nome, email, info, scelti, tutti, pulsanti) {
-  return '<div class="box" data-email="' + esc(email) + '"><div class="chi"><b>' + esc(nome) + '</b><span>' + esc(email) + '</span><span class="muted">' + info + '</span></div>' +
-    '<div class="tutti"><label><input type="radio" name="t-' + chiave + '" value="tutti"' + (tutti ? " checked" : "") + '> Tutti i giochi</label>' +
-    '<label><input type="radio" name="t-' + chiave + '" value="alcuni"' + (tutti ? "" : " checked") + '> Solo questi:</label></div>' +
-    '<div class="giochi">' + caselle("g-" + chiave, scelti) + '</div><div class="row">' + pulsanti + '</div></div>';
-}
-function mostra() {
-  const att = DATI.richieste.filter(r => r.stato === "attesa"), rif = DATI.richieste.filter(r => r.stato === "rifiutata");
-  const amm = Object.entries(DATI.ammessi).sort((a, b) => (a[1].nome || a[0]).localeCompare(b[1].nome || b[0], "it"));
-  $("n1").textContent = att.length; $("n2").textContent = amm.length; $("n3").textContent = rif.length;
-  $("attesa").innerHTML = att.length ? att.map((r, i) => scheda("a" + i, r.nome, r.email,
-      "chiesto il " + data(r.quando) + (r.messaggio ? " · «" + esc(r.messaggio) + "»" : ""), r.giochi || [], !(r.giochi || []).length,
-      '<button data-az="accetta">Accetta</button><button class="sec" data-az="rifiuta">Rifiuta</button>')).join("") : '<p class="muted">Nessuna richiesta in attesa.</p>';
-  $("ammessi").innerHTML = amm.length ? amm.map(([e, a], i) => scheda("m" + i, a.nome || e, e, "ammesso il " + data(a.quando),
-      a.giochi === "tutti" ? [] : a.giochi, a.giochi === "tutti",
-      '<button class="sec" data-az="modifica">Salva i giochi</button><button class="sec" data-az="togli">Togli l\\'accesso</button>')).join("") : '<p class="muted">Nessuno, per ora.</p>';
-  $("rifiutate").innerHTML = rif.length ? rif.map(r => '<div class="box" data-email="' + esc(r.email) + '"><div class="chi"><b>' + esc(r.nome) + '</b><span>' + esc(r.email) + '</span><span class="muted">chiesto il ' + data(r.quando) + '</span></div><div class="row"><button class="sec" data-az="riapri">Rimetti in attesa</button><button class="sec" data-az="cancella">Cancella</button></div></div>').join("") : '<p class="muted">Nessuna.</p>';
-}
-function carica() {
-  return fetch("/richieste/dati", {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => { DATI = d; mostra(); })
-    .catch(() => { $("esito").className = "msg err"; $("esito").textContent = "Questa pagina è solo per il proprietario della ludoteca."; });
-}
-document.addEventListener("click", e => {
-  const b = e.target.closest("button[data-az]");
-  if (!b) return;
-  const box = b.closest(".box"), az = b.dataset.az;
-  if (az === "togli" && !confirm("Togliere l'accesso a " + box.dataset.email + "?")) return;
-  const r = box.querySelector('input[type=radio][value=tutti]');
-  const giochi = r && r.checked ? "tutti" : [...box.querySelectorAll('.giochi input:checked')].map(i => i.value);
-  if ((az === "accetta" || az === "modifica") && Array.isArray(giochi) && !giochi.length) {
-    $("esito").className = "msg err"; $("esito").textContent = "Scegli almeno un gioco, oppure «Tutti i giochi»."; return;
-  }
-  document.querySelectorAll("button").forEach(x => x.disabled = true);
-  $("esito").className = "msg"; $("esito").textContent = "Un momento…";
-  fetch("/richieste/azione", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({azione: az, email: box.dataset.email, giochi})})
-    .then(r => r.json()).then(r => { $("esito").className = "msg " + (r.ok ? "ok" : "err"); $("esito").textContent = r.testo; return carica(); })
-    .catch(() => { $("esito").className = "msg err"; $("esito").textContent = "Qualcosa non è andato: riprova."; })
-    .finally(() => document.querySelectorAll("button").forEach(x => x.disabled = false));
-});
-caricaGiochi().then(carica);
-</script></body></html>`);
 }
 
 async function azione(req, env) {
@@ -347,7 +238,7 @@ export default {
 
     if (apex && (url.pathname === "/richiesta" || url.pathname === "/richiesta/")) {
       if (req.method === "POST") return postRichiesta(req, env);
-      return paginaRichiesta();
+      return sala("visitatore", "Chiedi di entrare");
     }
     // chi sono e quali giochi posso aprire: la pagina della ludoteca mostra solo quelli
     if (apex && url.pathname === "/_io") {
@@ -370,7 +261,7 @@ export default {
       }
       if (url.pathname === "/richieste/dati") return json({richieste: await leggiJSON(env, R_RICHIESTE, []), ammessi: await leggiJSON(env, R_AMMESSI, {})});
       if (url.pathname === "/richieste/azione" && req.method === "POST") return azione(req, env);
-      return paginaRichieste();
+      return sala("proprietario", "Richieste");
     }
 
     // un gioco: chi è stato accettato entra solo nei giochi scelti per lui

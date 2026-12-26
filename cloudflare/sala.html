@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITOLO__ · La ludoteca digitale</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --legno1:#2a1a10;--legno2:#3a2416;--legno3:#4a2e1b;--ottone:#d6aa55;--ottone2:#f3d58f;--ottone-scuro:#7a5a26;
+  --panno1:#1f5a3c;--panno2:#123a27;--carta:#f6efe0;--inchiostro:#f4ead6;--tenue:#c9b89a;--ambra:#ffb53d;--verde:#5fe0a0;--rosso:#ff6b55;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;color:var(--inchiostro);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;
+  background:
+    repeating-linear-gradient(92deg,rgba(255,255,255,.018) 0 2px,transparent 2px 9px),
+    repeating-linear-gradient(88deg,rgba(0,0,0,.08) 0 1px,transparent 1px 23px),
+    radial-gradient(120% 90% at 50% 0%,#5a3820 0%,var(--legno2) 45%,var(--legno1) 100%);}
+.app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--ottone2)}
+
+/* testata con i filtri */
+header{padding:12px 18px 10px;border-bottom:3px solid #1a0f08;box-shadow:0 3px 0 rgba(214,170,85,.25),0 8px 18px rgba(0,0,0,.45);
+  background:linear-gradient(#3b2415,#2b1a0f)}
+.titolo{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:0 0 8px}
+.titolo h1{margin:0;font:700 clamp(20px,2.6vw,28px)/1.1 Cinzel,Georgia,serif;letter-spacing:.06em;color:var(--ottone2);
+  text-shadow:0 1px 0 #000,0 0 18px rgba(243,213,143,.25)}
+.titolo p{margin:0;color:var(--tenue);font-size:14px}
+.titolo .dx{margin-left:auto;font-size:13px;color:var(--tenue)}
+.filtri{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.filtri input,.filtri select{background:#1c110a;border:1px solid var(--ottone-scuro);border-radius:999px;padding:7px 14px;color:var(--inchiostro);min-width:0}
+.filtri input{flex:1 1 220px;max-width:360px}
+.filtri select{flex:0 0 auto;appearance:none;padding-right:30px;cursor:pointer;
+  background-image:linear-gradient(45deg,transparent 50%,var(--ottone) 50%),linear-gradient(135deg,var(--ottone) 50%,transparent 50%);
+  background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.filtri input:focus,.filtri select:focus,.barra input:focus{outline:2px solid var(--ottone);outline-offset:1px}
+.conta{color:var(--tenue);font-size:13px;margin-left:4px;white-space:nowrap}
+.persone{display:flex;gap:6px;align-items:center;margin-top:9px;overflow-x:auto;padding-bottom:3px;scrollbar-width:thin}
+.persone .gr{font:600 11px Cinzel,serif;letter-spacing:.12em;color:var(--ottone);text-transform:uppercase;margin:0 2px 0 8px;white-space:nowrap}
+.persone .gr:first-child{margin-left:0}
+.chip{flex:0 0 auto;border:1px solid var(--ottone-scuro);background:#1c110a;border-radius:999px;padding:5px 12px;cursor:pointer;white-space:nowrap;font-size:13px}
+.chip i{font-style:normal;display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.chip.att i{background:var(--ambra);box-shadow:0 0 6px var(--ambra)}.chip.amm i{background:var(--verde);box-shadow:0 0 6px var(--verde)}.chip.rif i{background:#8a7b66}
+.chip[aria-pressed=true]{background:var(--ottone);color:#24160c;border-color:var(--ottone2);font-weight:600}
+.persone .vuoto{color:var(--tenue);font-size:13px}
+
+/* corpo: muro di copertine a sinistra, scheda a destra */
+main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:16px;padding:14px 18px;min-height:0}
+.muro{min-height:0;overflow:auto;border-radius:10px;padding:14px;scrollbar-width:thin;scrollbar-color:var(--ottone-scuro) transparent;
+  background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.35)),repeating-linear-gradient(90deg,#3d2616 0 140px,#36210f 140px 280px);
+  box-shadow:inset 0 0 0 2px #1a0f08,inset 0 10px 24px rgba(0,0,0,.6),0 1px 0 rgba(214,170,85,.2)}
+.griglia{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:14px 12px}
+.tess{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:0;border:0;background:none;cursor:pointer;text-align:center}
+.cop{position:relative;aspect-ratio:1;border-radius:5px;overflow:hidden;background:#20130b;box-shadow:0 5px 10px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.6);transition:transform .15s,box-shadow .15s}
+.cop img{width:100%;height:100%;object-fit:cover;display:block}
+.cop .senza{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:6px;font:600 12px/1.2 Cinzel,serif;color:var(--ottone2);
+  background:radial-gradient(circle at 50% 40%,#5a3a22,#24160c)}
+.tess:hover .cop{transform:translateY(-3px)}
+.tess.attivo .cop{transform:translateY(-4px) scale(1.03);box-shadow:0 0 0 3px var(--ottone2),0 0 22px rgba(243,213,143,.55),0 10px 18px rgba(0,0,0,.6)}
+.tess:focus-visible{outline:none}.tess:focus-visible .cop{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--ottone)}
+.nome{font-size:11.5px;line-height:1.2;color:var(--tenue);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.4em}
+/* la targhetta che si accende */
+.targa{display:block;font:700 10px/1 Cinzel,serif;letter-spacing:.14em;padding:5px 2px 4px;border-radius:3px;border:1px solid #1a0f08;
+  color:#6e5838;background:linear-gradient(#3a2a18,#2a1c10);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);transition:all .2s;cursor:pointer}
+.targa.on{color:#2a1500;background:linear-gradient(#ffd27a,#f0a52c);border-color:#ffdf9a;box-shadow:0 0 12px rgba(255,181,61,.75),inset 0 1px 0 rgba(255,255,255,.6);text-shadow:0 1px 0 rgba(255,255,255,.4)}
+.targa.ok{color:#05301c;background:linear-gradient(#9cf5c8,#3fcf8a);border-color:#c8ffe2;box-shadow:0 0 12px rgba(95,224,160,.7),inset 0 1px 0 rgba(255,255,255,.6)}
+.targa.no{color:#3a0d06;background:linear-gradient(#ff9c8c,#e2543d);border-color:#ffc2b8;box-shadow:0 0 10px rgba(255,107,85,.6)}
+.niente{color:var(--tenue);padding:30px;text-align:center}
+
+/* la scheda sul panno verde */
+.scheda{min-height:0;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;position:relative;
+  background:radial-gradient(130% 90% at 50% 20%,var(--panno1),var(--panno2));
+  box-shadow:inset 0 0 0 3px #0c2418,inset 0 0 60px rgba(0,0,0,.45),0 0 0 6px #4a2e1b,0 0 0 8px #1a0f08,0 14px 30px rgba(0,0,0,.5)}
+.scheda::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.25;
+  background:repeating-radial-gradient(circle at 30% 30%,rgba(255,255,255,.05) 0 1px,transparent 1px 3px)}
+.sch{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;padding:18px 20px;gap:10px}
+.sch .grande{flex:0 1 auto;min-height:120px;max-height:46%;display:flex;justify-content:center}
+.sch .grande img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;box-shadow:0 14px 26px rgba(0,0,0,.55),0 0 0 1px rgba(0,0,0,.5)}
+.sch h2{margin:4px 0 0;font:700 clamp(20px,2.2vw,28px)/1.15 Cinzel,Georgia,serif;color:#fff6df;text-shadow:0 2px 6px rgba(0,0,0,.5)}
+.sch .sotto{margin:0;color:#cfe3d4;font-style:italic}
+.fatti{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0}
+.fatti span{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px 10px;font-size:13px}
+.fatti b{color:#fff}
+.desc{flex:1 1 auto;min-height:3em;overflow:auto;margin:0;color:#e6efe8;scrollbar-width:thin}
+.autori{margin:0;color:#b9d2c0;font-size:13px}
+.chi-ha{margin:0;font-size:13.5px;color:#e6efe8}.chi-ha b{color:#fff}
+.vuota{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;padding:30px;color:#cfe3d4}
+.vuota h2{font:700 24px Cinzel,serif;color:#fff6df;margin:0}
+.pulsante{border:1px solid var(--ottone2);border-radius:10px;padding:10px 18px;cursor:pointer;font-weight:600;letter-spacing:.02em;
+  background:linear-gradient(#f3d58f,#c99640);color:#24160c;box-shadow:0 3px 0 #6b4c1d,0 6px 12px rgba(0,0,0,.35)}
+.pulsante:active{transform:translateY(2px);box-shadow:0 1px 0 #6b4c1d}
+.pulsante.sec{background:linear-gradient(#4a2e1b,#2f1c10);color:var(--inchiostro);border-color:var(--ottone-scuro);box-shadow:0 3px 0 #120a05,0 6px 12px rgba(0,0,0,.35)}
+.pulsante.via{background:linear-gradient(#ffd27a,#f0a52c)}
+.pulsante:disabled{opacity:.55;cursor:default}
+.pulsante:focus-visible,.chip:focus-visible,.targa:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.chiudi{display:none;position:absolute;top:10px;right:10px;z-index:2}
+
+/* barra in basso: invio e controllo */
+.barra{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 18px;border-top:3px solid #1a0f08;
+  background:linear-gradient(#2b1a0f,#1e120a);box-shadow:0 -3px 0 rgba(214,170,85,.22),0 -8px 18px rgba(0,0,0,.4)}
+.barra input,.barra textarea{background:#140c06;border:1px solid var(--ottone-scuro);border-radius:8px;padding:9px 12px;color:var(--inchiostro);min-width:0}
+.barra .nomeIn{flex:1 1 140px;max-width:220px}.barra .mailIn{flex:1 1 200px;max-width:280px}.barra .msgIn{flex:2 1 200px}
+.esito{display:inline-flex;align-items:center;gap:10px}
+.spia{min-width:92px;text-align:center;font:700 13px/1 Cinzel,serif;letter-spacing:.12em;padding:9px 12px;border-radius:8px;border:1px solid #1a0f08;
+  background:#24180e;color:#6e5838}
+.spia.si{background:linear-gradient(#9cf5c8,#3fcf8a);color:#05301c;box-shadow:0 0 14px rgba(95,224,160,.7)}
+.spia.no{background:linear-gradient(#ff9c8c,#e2543d);color:#3a0d06;box-shadow:0 0 14px rgba(255,107,85,.6)}
+.spia.att{background:linear-gradient(#ffd27a,#f0a52c);color:#2a1500;box-shadow:0 0 14px rgba(255,181,61,.6)}
+.msg{flex:1 1 100%;margin:0;font-size:13.5px;color:var(--tenue);min-height:1.2em}
+.msg.ok{color:var(--verde)}.msg.err{color:var(--rosso)}
+.persona{display:flex;flex-direction:column;gap:1px;flex:1 1 260px;min-width:0}
+.persona b{font:700 16px Cinzel,serif;color:var(--ottone2)}
+.persona span{color:var(--tenue);font-size:13px;overflow:hidden;text-overflow:ellipsis}
+.tutti{display:flex;align-items:center;gap:7px;white-space:nowrap;cursor:pointer}
+.tutti input{width:18px;height:18px;accent-color:var(--ottone)}
+.nascosto{position:absolute;left:-9999px;width:1px;height:1px}
+.elenco{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.elenco h3{margin:10px 0 2px;font:700 13px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ottone2)}
+.elenco h3:first-child{margin-top:0}
+.riga{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:9px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.1);cursor:pointer;text-align:left;width:100%}
+.riga:hover{background:rgba(0,0,0,.38)}.riga.evid{box-shadow:0 0 0 2px var(--ambra)}
+.riga i{flex:0 0 10px;height:10px;border-radius:50%}
+.riga.att i{background:var(--ambra);box-shadow:0 0 8px var(--ambra)}.riga.amm i{background:var(--verde);box-shadow:0 0 8px var(--verde)}.riga.rif i{background:#8a7b66}
+.riga .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.riga .tx b{color:#fff6df;font-weight:600}.riga .tx span{color:#b9d2c0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.riga .az{display:flex;gap:6px}.riga .az .pulsante{padding:6px 11px;font-size:13px}
+.carta{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
+.carta h2{margin:0}.carta .mess{margin:0;padding:10px 12px;border-left:3px solid var(--ottone);background:rgba(0,0,0,.22);border-radius:0 8px 8px 0;font-style:italic;color:#e6efe8}
+.carta .stato{font:700 12px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase}
+.carta .stato.att{color:var(--ambra)}.carta .stato.amm{color:var(--verde)}.carta .stato.rif{color:#c9b89a}
+.carta .scelti{flex:1;min-height:0;overflow:auto;display:flex;flex-wrap:wrap;gap:6px;align-content:flex-start}
+.carta .scelti span{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.12);border-radius:999px;padding:3px 10px;font-size:12.5px}
+.carta .scelti span.ch{border-color:var(--ambra)}
+.carta .bottoni{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+
+@media (max-width:900px){
+  body{overflow:auto}
+  .app{height:auto;min-height:100dvh}
+  main{grid-template-columns:1fr;padding:10px}
+  .muro{max-height:none;overflow:visible}
+  .scheda{position:fixed;left:8px;right:8px;bottom:8px;top:18vh;z-index:20;transform:translateY(110%);transition:transform .25s}
+  body.aperta .scheda{transform:none}
+  .chiudi{display:block}
+  .barra{position:sticky;bottom:0;z-index:10}
+  .griglia{grid-template-columns:repeat(auto-fill,minmax(88px,1fr))}
+  body.proprietario .scheda{position:relative;inset:auto;transform:none;order:-1;min-height:60vh}
+  body.proprietario .chiudi{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="titolo"><h1>La ludoteca digitale</h1><p id="sotto"></p><span class="dx" id="dx"></span></div>
+  <div class="filtri">
+    <input type="search" id="q" placeholder="Cerca un gioco, un autore, un genere" aria-label="Cerca">
+    <select id="modo" aria-label="Come si gioca"><option value="">Tutti i modi</option><option value="online">Online con gli amici</option><option value="local">Su un dispositivo</option><option value="tel">Da smartphone</option></select>
+    <select id="genere" aria-label="Genere"><option value="">Tutti i generi</option></select>
+    <select id="gioc" aria-label="Giocatori"><option value="">Giocatori: tutti</option><option value="1">In solitario</option><option value="2">In 2</option><option value="3">In 3</option><option value="4">In 4</option><option value="5">In 5 o più</option></select>
+    <select id="sezione" aria-label="Sezione"><option value="">Conversioni e originali</option><option value="conversione">Solo conversioni</option><option value="originale">Solo originali</option></select>
+    <select id="solo" aria-label="Mostra"><option value="">Tutte le copertine</option><option value="accese">Solo con la targhetta accesa</option></select>
+    <select id="ordina" aria-label="Ordina"><option value="titolo">Titolo A-Z</option><option value="recenti">Aggiunti di recente</option><option value="voto">Voto BGG</option><option value="leggeri">Dal più leggero</option><option value="pesanti">Dal più impegnativo</option></select>
+    <span class="conta" id="conta"></span>
+  </div>
+  <div class="persone" id="persone" hidden></div>
+</header>
+<main>
+  <section class="muro" aria-label="Copertine dei giochi"><div class="griglia" id="griglia"><p class="niente">Carico i giochi…</p></div></section>
+  <aside class="scheda" aria-live="polite"><button class="pulsante sec chiudi" id="chiudi" type="button">Chiudi</button><div class="sch" id="sch"></div></aside>
+</main>
+<footer class="barra" id="barra"></footer>
+</div>
+<script>
+const MODO = "__MODO__";                                     // "visitatore" (/richiesta) o "proprietario" (/richieste)
+const GH = "https://tannoiser2.github.io/";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const slug = r => r.toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/^-+|-+$/g, "");
+const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const num = x => String(x).replace(".", ",");
+const data = s => s ? new Date(s).toLocaleDateString("it-IT", {day: "numeric", month: "short", year: "numeric"}) : "";
+
+let GIOCHI = [], attivo = null;
+// visitatore
+const scelti = new Set(); let concessi = null;               // concessi: null, "tutti" o Set, dopo «Controlla»
+// proprietario
+let DATI = {richieste: [], ammessi: {}}, persona = null, selezione = new Set(), tutti = false;
+
+function caricaGiochi() {
+  return fetch(GH + "giochi.json", {cache: "no-store"}).then(r => r.json()).then(g => {
+    GIOCHI = g.map(x => Object.assign({}, x, {s: slug(x.repo), img: x.img ? GH + x.img : ""}));
+    const generi = [...new Set(GIOCHI.flatMap(x => x.generi || []))].sort((a, b) => a.localeCompare(b, "it"));
+    $("genere").insertAdjacentHTML("beforeend", generi.map(x => `<option>${esc(x)}</option>`).join(""));
+  }).catch(() => { GIOCHI = []; });
+}
+const gioco = s => GIOCHI.find(g => g.s === s);
+
+// ---------- stato della targhetta di ogni gioco ----------
+function richiesteDi(s) { return DATI.richieste.filter(r => r.stato === "attesa" && (r.giochi || []).includes(s)); }
+function personaDati() {
+  if (!persona) return null;
+  const r = DATI.richieste.find(x => x.email === persona);
+  if (r) return {tipo: r.stato === "rifiutata" ? "rif" : "att", nome: r.nome, email: r.email, chiesti: r.giochi || [], messaggio: r.messaggio, quando: r.quando};
+  const a = DATI.ammessi[persona];
+  return a ? {tipo: "amm", nome: a.nome || persona, email: persona, chiesti: [], quando: a.quando, giochi: a.giochi} : null;
+}
+function targa(g) {
+  if (MODO === "visitatore") {
+    if (concessi === "tutti" || (concessi && concessi.has(g.s))) return ["ok", "Concesso"];
+    return [scelti.has(g.s) ? "on" : "", "Richiesto"];
+  }
+  const p = personaDati();
+  if (!p) { const n = richiesteDi(g.s).length; return n ? ["on", n === 1 ? "1 richiesta" : n + " richieste"] : ["", "Richiesto"]; }
+  const chiesto = p.chiesti.includes(g.s), dentro = tutti || selezione.has(g.s);
+  if (p.tipo === "rif") return [chiesto ? "no" : "", "Richiesto"];
+  if (p.tipo === "amm") return [dentro ? "ok" : "", "Concesso"];
+  return [dentro ? (chiesto ? "on" : "ok") : "", chiesto ? "Richiesto" : (dentro ? "Aggiunto" : "Richiesto")];
+}
+
+// ---------- filtri ----------
+function filtrati() {
+  const q = norm($("q").value.trim()), modo = $("modo").value, gen = $("genere").value, gio = $("gioc").value, sez = $("sezione").value, solo = $("solo").value;
+  let l = GIOCHI.filter(g => {
+    if (modo === "online" && !g.online) return false;
+    if (modo === "local" && g.online) return false;
+    if (modo === "tel" && !g.smartphone) return false;
+    if (gen && !(g.generi || []).includes(gen)) return false;
+    if (sez && g.sezione !== sez) return false;
+    if (gio && g.bgg && g.bgg.max) { const n = +gio; if (n === 5 ? g.bgg.max < 5 : (g.bgg.min > n || g.bgg.max < n)) return false; }
+    if (solo && !targa(g)[0]) return false;
+    if (q) { const t = norm([g.titolo, g.sottotitolo, g.repo, (g.generi || []).join(" "), g.bgg && (g.bgg.autori || []).join(" ")].join(" ")); if (!q.split(/\s+/).every(p => t.includes(p))) return false; }
+    return true;
+  });
+  const o = $("ordina").value, b = g => g.bgg || {};
+  const cmp = {titolo: (a, c) => a.titolo.localeCompare(c.titolo, "it"), recenti: (a, c) => String(c.aggiunto).localeCompare(String(a.aggiunto)),
+    voto: (a, c) => (b(c).voto || 0) - (b(a).voto || 0), leggeri: (a, c) => (b(a).peso || 9) - (b(c).peso || 9), pesanti: (a, c) => (b(c).peso || 0) - (b(a).peso || 0)}[o];
+  return l.sort((a, c) => cmp(a, c) || a.titolo.localeCompare(c.titolo, "it"));
+}
+
+function disegnaMuro() {
+  const l = filtrati();
+  $("conta").textContent = l.length === GIOCHI.length ? `${l.length} giochi` : `${l.length} di ${GIOCHI.length}`;
+  $("griglia").innerHTML = l.length ? l.map(g => {
+    const [c, t] = targa(g);
+    return `<div class="tess${g.s === attivo ? " attivo" : ""}" data-s="${g.s}">
+      <button type="button" class="tess" data-az="apri" aria-label="${esc(g.titolo)}"><span class="cop">${g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy">` : `<span class="senza">${esc(g.titolo)}</span>`}</span></button>
+      <button type="button" class="targa ${c}" data-az="targa" title="${MODO === "visitatore" ? "Aggiungi o togli dalla richiesta" : "Concedi o togli"}">${esc(t)}</button>
+      <span class="nome">${esc(g.titolo)}</span></div>`;
+  }).join("") : `<p class="niente">Nessun gioco con questi filtri.</p>`;
+}
+function aggiornaTarghe() {
+  document.querySelectorAll("#griglia [data-s]").forEach(el => {
+    const g = gioco(el.dataset.s); if (!g) return;
+    const [c, t] = targa(g), b = el.querySelector(".targa");
+    b.className = "targa " + c; b.textContent = t;
+    el.classList.toggle("attivo", g.s === attivo);
+  });
+}
+
+// ---------- la scheda grande ----------
+function fatti(b) {
+  if (!b || !b.max) return "";
+  const p = [`<span><b>${b.min === b.max ? b.min : b.min + "-" + b.max}</b> giocatori</span>`];
+  if (b.tmax) p.push(`<span><b>${b.tmin && b.tmin !== b.tmax ? b.tmin + "-" + b.tmax : b.tmax}</b> minuti</span>`);
+  if (b.peso) p.push(`<span>peso <b>${num(b.peso.toFixed(1))}</b>/5</span>`);
+  if (b.voto) p.push(`<span>voto BGG <b>${num(b.voto.toFixed(1))}</b></span>`);
+  return p.join("");
+}
+function disegnaScheda() {
+  if (MODO === "proprietario") return pannelloProprietario();
+  const g = gioco(attivo), box = $("sch");
+  document.body.classList.toggle("aperta", !!g);
+  if (!g) {
+    box.innerHTML = MODO === "visitatore"
+      ? `<div class="vuota"><h2>Benvenuto</h2><p>La ludoteca digitale è privata. Tocca una copertina per vedere la scheda del gioco e accendi la targhetta dei giochi che vorresti provare.</p><p>Poi scrivi qui sotto nome ed email e invia la richiesta. Con «Controlla» vedi se è stata accettata.</p></div>`
+      : `<div class="vuota"><h2>Richieste di ingresso</h2><p>Scegli una persona qui sopra: le targhette accese sono i giochi che ha chiesto. Toccale per decidere cosa concedere, poi usa i pulsanti in basso.</p><p>Senza nessuna persona scelta, le targhette mostrano quante richieste in attesa ha ogni gioco.</p></div>`;
+    return;
+  }
+  const b = g.bgg || {}, [c] = targa(g), p = MODO === "proprietario" ? personaDati() : null;
+  let az = "";
+  if (MODO === "visitatore") {
+    az = concessi === "tutti" || (concessi && concessi.has(g.s)) ? `<a class="pulsante" href="/">Entra e gioca</a>`
+      : `<button class="pulsante ${scelti.has(g.s) ? "sec" : ""}" data-az="targa">${scelti.has(g.s) ? "Togli dalla richiesta" : "Chiedi l'accesso a questo gioco"}</button>`;
+  } else if (p && p.tipo !== "rif") {
+    az = tutti ? `<span class="chi-ha">Concessi tutti i giochi: togli la spunta «Tutti i giochi» per scegliere.</span>`
+      : `<button class="pulsante ${selezione.has(g.s) ? "sec" : ""}" data-az="targa">${selezione.has(g.s) ? "Non concedere questo gioco" : "Concedi questo gioco"}</button>`;
+  }
+  const chi = MODO === "proprietario" && !p ? richiesteDi(g.s).map(r => esc(r.nome)) : [];
+  box.innerHTML = `<div class="grande">${g.img ? `<img src="${esc(g.img)}" alt="">` : ""}</div>
+    <h2>${esc(g.titolo)}</h2>${g.sottotitolo ? `<p class="sotto">${esc(g.sottotitolo)}</p>` : ""}
+    <div class="fatti">${g.online ? "<span>Online con gli amici</span>" : "<span>Su un dispositivo</span>"}${g.smartphone ? "<span>Da smartphone</span>" : ""}${fatti(b)}${(g.generi || []).map(x => `<span>${esc(x)}</span>`).join("")}</div>
+    ${(b.autori || []).length ? `<p class="autori">${esc(b.autori.join(", "))}${b.anno ? " · " + b.anno : ""}</p>` : ""}
+    <p class="desc">${esc(g.descrizione)}</p>
+    ${MODO === "proprietario" && !p ? `<p class="chi-ha">${chi.length ? "Chiesto da: <b>" + chi.join("</b>, <b>") + "</b>" : "Nessuna richiesta in attesa per questo gioco."}</p>` : ""}
+    <div>${az}</div>`;
+}
+function apri(s) { attivo = s; aggiornaTarghe(); disegnaScheda(); }
+function commuta(s) {
+  if (MODO === "visitatore") {
+    if (concessi === "tutti" || (concessi && concessi.has(s))) return;
+    scelti.has(s) ? scelti.delete(s) : scelti.add(s);
+    barraVisitatore(true);
+  } else {
+    const p = personaDati(); if (!p || p.tipo === "rif" || tutti) return;
+    selezione.has(s) ? selezione.delete(s) : selezione.add(s);
+  }
+  aggiornaTarghe(); if (s === attivo) disegnaScheda();
+}
+
+$("griglia").addEventListener("click", e => {
+  const b = e.target.closest("[data-az]"), t = e.target.closest("[data-s]");
+  if (!b || !t) return;
+  if (b.dataset.az === "apri" && !(MODO === "proprietario" && persona)) apri(t.dataset.s);
+  else { if (attivo !== t.dataset.s) apri(t.dataset.s); commuta(t.dataset.s); }
+});
+$("sch").addEventListener("click", e => { if (e.target.closest("[data-az=targa]") && attivo) commuta(attivo); });
+$("chiudi").addEventListener("click", () => { attivo = null; if (MODO === "proprietario") persona = null; aggiornaTarghe(); disegnaScheda(); });
+["q", "modo", "genere", "gioc", "sezione", "solo", "ordina"].forEach(id => $(id).addEventListener(id === "q" ? "input" : "change", disegnaMuro));
+addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (MODO === "proprietario" && persona) { scegliPersona(persona); return; }
+  if (attivo) { attivo = null; aggiornaTarghe(); disegnaScheda(); }
+});
+
+// ---------- visitatore: invia e controlla ----------
+const manda = d => fetch(location.pathname, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(d)}).then(r => r.json());
+function barraVisitatore(soloConta) {
+  if (soloConta) { const b = $("invia"); if (b) b.textContent = scelti.size ? `Invia la richiesta (${scelti.size} ${scelti.size === 1 ? "gioco" : "giochi"})` : "Invia la richiesta"; return; }
+  $("sotto").textContent = "Chiedi di entrare";
+  $("dx").innerHTML = `Sei già ammesso? <a href="/">Entra nella ludoteca</a>`;
+  $("barra").innerHTML = `
+    <input class="nomeIn" id="nome" maxlength="80" placeholder="Il tuo nome" aria-label="Nome" autocomplete="name">
+    <input class="mailIn" id="email" type="email" maxlength="200" placeholder="La tua email" aria-label="Email" autocomplete="email">
+    <input class="msgIn" id="messaggio" maxlength="1000" placeholder="Messaggio (facoltativo): chi sei, come conosci la ludoteca" aria-label="Messaggio">
+    <input class="nascosto" id="sito" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button class="pulsante" id="invia" type="button">Invia la richiesta</button>
+    <span class="esito"><button class="pulsante sec" id="controlla" type="button">Controlla se è accettata</button><span class="spia" id="spia" role="status">-</span></span>
+    <p class="msg" id="msg" role="status">Accendi le targhette dei giochi che ti interessano (facoltativo), poi scrivi nome ed email.</p>`;
+  barraVisitatore(true);
+  const msg = (t, c) => { $("msg").className = "msg " + (c || ""); $("msg").textContent = t; };
+  const spia = (c, t) => { $("spia").className = "spia " + c; $("spia").textContent = t; };
+  $("invia").addEventListener("click", () => {
+    if (!$("nome").value.trim()) { msg("Scrivi il tuo nome.", "err"); $("nome").focus(); return; }
+    if (!$("email").checkValidity() || !$("email").value) { msg("Controlla l'email.", "err"); $("email").focus(); return; }
+    $("invia").disabled = true; msg("Invio…");
+    manda({azione: "invia", nome: $("nome").value, email: $("email").value, messaggio: $("messaggio").value, sito: $("sito").value, giochi: [...scelti]})
+      .then(r => { msg(r.testo, r.ok ? "ok" : "err"); if (r.ok) spia("att", "In attesa"); })
+      .catch(() => msg("Non riesco a inviare la richiesta. Riprova fra poco.", "err"))
+      .finally(() => { $("invia").disabled = false; });
+  });
+  $("controlla").addEventListener("click", () => {
+    if (!$("email").checkValidity() || !$("email").value) { msg("Scrivi l'email con cui hai fatto la richiesta.", "err"); $("email").focus(); return; }
+    spia("", "..."); 
+    manda({azione: "stato", email: $("email").value}).then(r => {
+      msg(r.testo, r.esito === "si" ? "ok" : r.esito === "no" ? "err" : "");
+      if (r.esito === "si") { spia("si", "SÌ"); concessi = r.giochi === "tutti" ? "tutti" : new Set(r.giochi || []); }
+      else if (r.esito === "no") spia("no", "NO");
+      else if (r.esito === "attesa") { spia("att", "In attesa"); (r.giochi || []).forEach(s => scelti.add(s)); barraVisitatore(true); }
+      else spia("", "-");
+      aggiornaTarghe(); disegnaScheda();
+    }).catch(() => { spia("", "-"); msg("Non riesco a controllare. Riprova fra poco.", "err"); });
+  });
+}
+
+// ---------- proprietario: persone e azioni ----------
+function caricaDati() {
+  return fetch("/richieste/dati", {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    .then(d => { DATI = d; });
+}
+function disegnaPersone() {
+  const att = DATI.richieste.filter(r => r.stato === "attesa"), rif = DATI.richieste.filter(r => r.stato === "rifiutata");
+  const amm = Object.entries(DATI.ammessi).sort((a, b) => (a[1].nome || a[0]).localeCompare(b[1].nome || b[0], "it"));
+  const chip = (cl, email, nome) => `<button type="button" class="chip ${cl}" data-email="${esc(email)}" aria-pressed="${email === persona}"><i></i>${esc(nome)}</button>`;
+  return {att, amm, rif};
+}
+// la scheda di destra del proprietario: elenco delle persone, oppure la carta di una persona
+function pannelloProprietario() {
+  const box = $("sch"), p = personaDati();
+  document.body.classList.toggle("aperta", !!p);
+  if (!p) {
+    const {att, amm, rif} = disegnaPersone(), sel = attivo ? gioco(attivo) : null;
+    const riga = (cl, email, nome, info, chiesti, az) => `<div class="riga ${cl}${sel && chiesti.includes(sel.s) ? " evid" : ""}" data-email="${esc(email)}" role="button" tabindex="0">
+      <i></i><span class="tx"><b>${esc(nome)}</b><span>${esc(email)} · ${esc(info)}</span></span>${az ? `<span class="az">${az}</span>` : ""}</div>`;
+    box.innerHTML = `<div class="carta"><h2>Persone</h2>
+      ${sel ? `<p class="chi-ha">${esc(sel.titolo)}: ${richiesteDi(sel.s).length ? "chiesto da chi ha il bordo acceso." : "nessuna richiesta in attesa."}</p>` : `<p class="chi-ha">Tocca una persona per aprire la sua scheda e scegliere i giochi sul muro.</p>`}
+      <div class="elenco">
+      <h3>In attesa (${att.length})</h3>${att.map(r => riga("att", r.email, r.nome, "chiesto il " + data(r.quando) + " · " + ((r.giochi || []).length ? (r.giochi.length + ((r.giochi.length === 1) ? " gioco" : " giochi")) : "tutti i giochi"), r.giochi || [],
+        `<button class="pulsante" data-az="accetta" data-subito="1">Accetta</button><button class="pulsante sec" data-az="rifiuta" data-subito="1">Rifiuta</button>`)).join("") || '<p class="chi-ha">Nessuna richiesta in attesa.</p>'}
+      <h3>Ammessi (${amm.length})</h3>${amm.map(([e, a]) => riga("amm", e, a.nome || e, "ammesso il " + data(a.quando) + " · " + (a.giochi === "tutti" ? "tutti i giochi" : (a.giochi || []).length + " giochi"), [], "")).join("") || '<p class="chi-ha">Nessuno, per ora.</p>'}
+      ${rif.length ? `<h3>Rifiutate (${rif.length})</h3>${rif.map(r => riga("rif", r.email, r.nome, "chiesto il " + data(r.quando), r.giochi || [], "")).join("")}` : ""}
+      </div></div>`;
+    return;
+  }
+  const info = p.tipo === "amm" ? "ammesso il " + data(p.quando) : "chiesto il " + data(p.quando);
+  const n = tutti ? "tutti i giochi" : selezione.size + (selezione.size === 1 ? " gioco" : " giochi");
+  const puls = p.tipo === "att" ? `<button class="pulsante" data-az="accetta">Accetta (${n})</button><button class="pulsante sec" data-az="rifiuta">Rifiuta</button>`
+    : p.tipo === "amm" ? `<button class="pulsante" data-az="modifica">Salva i giochi (${n})</button><button class="pulsante sec" data-az="togli">Togli l'accesso</button>`
+    : `<button class="pulsante sec" data-az="riapri">Rimetti in attesa</button><button class="pulsante sec" data-az="cancella">Cancella</button>`;
+  const elenco = tutti ? "<span>Tutti i giochi della ludoteca</span>" : GIOCHI.filter(g => selezione.has(g.s) || (p.tipo !== "amm" && p.chiesti.includes(g.s)))
+    .map(g => `<span class="${p.chiesti.includes(g.s) ? "ch" : ""}">${esc(g.titolo)}${selezione.has(g.s) ? "" : " (non concesso)"}</span>`).join("") || "<span>Nessun gioco acceso</span>";
+  box.innerHTML = `<div class="carta">
+    <div class="bottoni"><button class="pulsante sec" data-az="lista">Tutte le persone</button></div>
+    <span class="stato ${p.tipo}">${{att: "Richiesta in attesa", amm: "Ammesso", rif: "Richiesta rifiutata"}[p.tipo]}</span>
+    <h2>${esc(p.nome)}</h2><p class="sotto">${esc(p.email)} · ${esc(info)}</p>
+    ${p.messaggio ? `<p class="mess">«${esc(p.messaggio)}»</p>` : ""}
+    ${p.tipo !== "rif" ? `<p class="chi-ha">Sul muro accendi o spegni la targhetta dei giochi da concedere${p.tipo === "att" ? " (accese in giallo quelle che ha chiesto)" : ""}.</p>
+      <label class="tutti"><input type="checkbox" id="tutti"${tutti ? " checked" : ""}> Tutti i giochi</label>` : ""}
+    <div class="scelti">${elenco}</div>
+    <div class="bottoni">${puls}</div></div>`;
+}
+function scegliPersona(email) {
+  persona = persona === email ? null : email;
+  const p = personaDati();
+  if (p && p.tipo === "amm") { tutti = p.giochi === "tutti"; selezione = new Set(tutti ? [] : p.giochi || []); }
+  else if (p) { tutti = !p.chiesti.length; selezione = new Set(p.chiesti); }
+  else { tutti = false; selezione = new Set(); }
+  barraProprietario(""); disegnaMuro(); disegnaScheda();
+}
+function barraProprietario(testo, cl) {
+  const vecchio = $("msg");
+  const m = testo != null ? testo : (vecchio ? vecchio.textContent : ""), c = testo != null ? cl || "" : (vecchio ? vecchio.className.replace("msg", "").trim() : "");
+  $("barra").innerHTML = `<div class="persona"><b>Indirizzo da dare a chi vuole entrare</b><span>${esc(location.origin)}/richiesta</span></div>
+    <a class="pulsante sec" href="/">Torna alla ludoteca</a><p class="msg ${c}" id="msg" role="status">${esc(m)}</p>`;
+}
+document.addEventListener("click", e => {
+  if (MODO !== "proprietario") return;
+  const b = e.target.closest("#sch button[data-az]"), riga = e.target.closest(".riga[data-email]");
+  if (b && b.dataset.az === "lista") { scegliPersona(persona); return; }
+  if (!b && riga) { scegliPersona(riga.dataset.email); return; }
+  if (!b || b.dataset.az === "targa") return;
+  const az = b.dataset.az;
+  let p = personaDati();
+  if (b.dataset.subito && riga) {                       // dall'elenco: accetta (i giochi che ha chiesto) o rifiuta al volo
+    const r = DATI.richieste.find(x => x.email === riga.dataset.email);
+    p = {email: riga.dataset.email}; tutti = !(r.giochi || []).length; selezione = new Set(r.giochi || []);
+  }
+  if (!p) return;
+  if (az === "togli" && !confirm("Togliere l'accesso a " + p.email + "?")) return;
+  const giochi = tutti ? "tutti" : [...selezione];
+  if ((az === "accetta" || az === "modifica") && !tutti && !selezione.size) { barraProprietario("Accendi almeno un gioco, oppure spunta «Tutti i giochi».", "err"); return; }
+  document.querySelectorAll("#sch button").forEach(x => x.disabled = true);
+  barraProprietario("Un momento…");
+  fetch("/richieste/azione", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({azione: az, email: p.email, giochi})})
+    .then(r => r.json()).then(r => caricaDati().then(() => {
+      if (!personaDati()) persona = null;
+      if (az === "accetta" && r.ok) persona = p.email;
+      const q = personaDati(); if (q && q.tipo === "amm") { tutti = q.giochi === "tutti"; selezione = new Set(tutti ? [] : q.giochi || []); }
+      barraProprietario(r.testo, r.ok ? "ok" : "err"); disegnaMuro(); disegnaScheda();
+    }))
+    .catch(() => { barraProprietario("Qualcosa non è andato: riprova.", "err"); disegnaScheda(); });
+});
+document.addEventListener("change", e => {
+  if (e.target.id !== "tutti") return;
+  tutti = e.target.checked; aggiornaTarghe(); disegnaScheda();
+});
+
+// ---------- avvio ----------
+if (MODO === "visitatore") {
+  barraVisitatore();
+  caricaGiochi().then(() => { disegnaMuro(); disegnaScheda(); });
+} else {
+  document.body.classList.add("proprietario");
+  $("sotto").textContent = "Richieste di ingresso";
+  $("dx").innerHTML = `<a href="/">Torna alla ludoteca</a>`;
+  $("solo").options[1].textContent = "Solo con la targhetta accesa";
+  Promise.all([caricaGiochi(), caricaDati()]).then(() => {
+    barraProprietario(""); disegnaMuro(); disegnaScheda();
+  }).catch(() => { $("griglia").innerHTML = '<p class="niente">Questa pagina è solo per il proprietario della ludoteca.</p>'; barraProprietario(""); });
+}
+</script>
+</body>
+</html>
