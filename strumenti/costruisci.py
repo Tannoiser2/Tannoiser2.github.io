@@ -217,6 +217,7 @@ def main(out):
             g["bgg"].update(info[g["bgg"]["id"]])
     with open(os.path.join(out, "giochi.json"), "w", encoding="utf-8") as f:
         json.dump(giochi, f, ensure_ascii=False, indent=1)
+    dorsi_dalle_copertine(out, giochi)
     with open(os.path.join(out, "stato.json"), "w", encoding="utf-8") as f:
         json.dump({"costruita": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
                    "bgg_giochi": len(info), "bgg_token": bool(BGG_TOKEN), "bgg_problema": STATO_BGG["msg"]},
@@ -230,6 +231,39 @@ def main(out):
         with open(os.path.join(out, cartella, "index.html"), "w", encoding="utf-8") as f:
             f.write(pagina)
     print(f"{len(giochi)} giochi")
+
+
+def dorsi_dalle_copertine(out, giochi):
+    """Ai giochi senza la foto del dorso (dorsi/indice.json) ne fa uno dalla copertina: il titolo ritagliato e ruotato."""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from dorso_auto import dorso, H_DORSO
+    except ImportError as e:
+        print(f"!! dorsi dalle copertine saltati: {e}")
+        return
+    pi = os.path.join(out, "dorsi", "indice.json")
+    indice = json.load(open(pi, encoding="utf-8")) if os.path.exists(pi) else []
+    hanno = {d.get("repo") for d in indice if d.get("repo")}
+    os.makedirs(os.path.join(out, "dorsi", "auto"), exist_ok=True)
+    fatti = 0
+    for g in giochi:
+        if g["repo"] in hanno or not g.get("img"):
+            continue
+        try:
+            h = sum(map(ord, g["repo"]))
+            a, s, p = 0.295, 0.05 + (h % 5) * 0.01, 0.295     # misure tipiche di una scatola quadrata
+            im = dorso(os.path.join(out, g["img"].split("?")[0]), a, s)
+            nome = f"auto/{g['repo']}.webp"
+            im.save(os.path.join(out, "dorsi", nome), quality=82)
+            c = im.resize((1, 1)).getpixel((0, 0))
+            indice.append({"nome": g["titolo"], "file": nome, "w": im.width, "h": im.height, "colore": "#%02x%02x%02x" % c,
+                           "repo": g["repo"], "a": a, "s": s, "p": p, "auto": True})
+            fatti += 1
+        except Exception as e:
+            print(f"!! dorso di {g['repo']}: {e}")
+    with open(pi, "w", encoding="utf-8") as f:
+        json.dump(indice, f, ensure_ascii=False, indent=1)
+    print(f"dorsi dalle copertine: {fatti}")
 
 
 def dominio_privato():
