@@ -200,6 +200,11 @@ body.libreria .spine .st{writing-mode:vertical-rl;margin:auto;max-height:calc(10
 body.libreria .spine .gem{position:absolute;top:7px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#c8ffe4,#1fa36f 60%,#0b4d33);box-shadow:0 0 6px #3ef0a5}
 body.libreria .spine:hover,body.libreria .spine:focus-visible{transform:translateY(-12px) rotate(-1.5deg);box-shadow:inset 0 0 0 1px rgba(0,0,0,.5),inset 0 6px 0 -3px var(--oro),inset 0 -6px 0 -3px var(--oro),0 10px 16px rgba(0,0,0,.6),0 0 14px rgba(255,200,110,.35);outline:none;z-index:3}
 body.libreria .empty{color:var(--muted)}
+/* dorsi veri fotografati (gli stessi della stanza 3D) */
+body.libreria .spine.foto{background:var(--dorso) center/100% 100% no-repeat,#222;border-radius:2px;
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 3px 0 4px -2px rgba(255,255,255,.25),inset -4px 0 5px -2px rgba(0,0,0,.5),2px 0 3px rgba(0,0,0,.45)}
+body.libreria .spine.foto .st{display:none}
+body.libreria .spine.foto:hover,body.libreria .spine.foto:focus-visible{box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),0 10px 16px rgba(0,0,0,.6),0 0 14px rgba(255,200,110,.45)}
 @media (max-width:700px){body.libreria .gruppo{padding:54px 14px 0}body.libreria .gruppo h2{font-size:14px}}
 /* la scheda del gioco tolto dallo scaffale */
 #scaffale{border:0;padding:0;border-radius:14px;max-width:min(560px,calc(100vw - 32px));width:100%;background:#1f130a;color:#f3e6c8;box-shadow:0 0 0 3px #8f6a24,0 30px 60px rgba(0,0,0,.6)}
@@ -758,6 +763,22 @@ if (PRIVATA) {
     a.classList.remove("hidden");
   }).catch(() => {});
 }
+// libreria: i dorsi veri (dorsi/indice.json, misure reali in metri) al posto di quelli disegnati
+let DORSI = null;
+function applicaDorsi(){
+  if (!DORSI) return;
+  document.querySelectorAll(".spine[data-repo]").forEach(el => {
+    const d = DORSI[el.dataset.repo];
+    if (!d || el.classList.contains("foto")) return;
+    const k = Math.min(720, 226 / d.a);                 // 72 cm di scatola = 1 pixel ogni 1,4 mm; le più alte si stringono
+    el.style.setProperty("--h", Math.round(d.a * k) + "px");
+    el.style.setProperty("--w", Math.max(14, Math.round(d.s * k)) + "px");
+    el.style.setProperty("--dorso", `url("dorsi/${d.file}")`);
+    el.classList.add("foto");
+  });
+}
+fetch("dorsi/indice.json").then(r => r.json()).then(l => { DORSI = {}; l.forEach(d => { if (d.repo) DORSI[d.repo] = d; }); applicaDorsi(); }).catch(() => {});
+new MutationObserver(() => applicaDorsi()).observe(document.querySelector("main"), {childList: true, subtree: true});
 // libreria: cliccando una scatola la si tira fuori dallo scaffale
 document.addEventListener("click", e => {
   const sp = e.target.closest && e.target.closest(".spine");
