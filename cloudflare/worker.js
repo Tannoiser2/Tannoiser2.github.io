@@ -162,7 +162,13 @@ async function postRichiesta(req, env) {
   const gia = ric.find(r => r.email === email);
   if (d.azione === "stato") {
     if (liberi(env).includes(email)) return json({ok: true, esito: "si", giochi: "tutti", testo: "Sei ammesso: entra nella ludoteca con questa email."});
-    if (amm[email]) return json({ok: true, esito: "si", giochi: amm[email].giochi, testo: "La tua richiesta è stata accettata: entra nella ludoteca con questa email. Le targhette verdi sono i giochi che puoi aprire."});
+    if (amm[email]) {
+      const altri = gia && gia.stato === "attesa" ? gia.giochi || [] : [];
+      const g = amm[email].giochi;
+      return json({ok: true, esito: "si", giochi: g, attesa: altri,
+        testo: g === "tutti" ? "Sei ammesso a tutti i giochi: entra nella ludoteca con questa email."
+          : `Sei ammesso: le targhette verdi sono i giochi che puoi aprire.${altri.length ? ` La richiesta di altri ${altri.length} è in attesa.` : " Per chiederne altri, accendi le loro targhette e invia di nuovo."}`});
+    }
     if (gia && gia.stato === "rifiutata") return json({ok: false, esito: "no", testo: "La tua richiesta non è stata accettata."});
     if (gia) return json({ok: false, esito: "attesa", giochi: gia.giochi || [], testo: "La tua richiesta è in attesa: riprova più tardi."});
     return json({ok: false, esito: "nessuna", testo: "Non risulta nessuna richiesta con questa email."});
@@ -171,17 +177,22 @@ async function postRichiesta(req, env) {
   if (d.sito) return json({ok: true, testo: "Richiesta ricevuta."});  // trappola per i programmi automatici
   const nome = String(d.nome || "").trim().slice(0, 80);
   if (!nome) return json({ok: false, testo: "Scrivi il tuo nome."});
-  if (amm[email] || liberi(env).includes(email)) return json({ok: true, testo: "Sei già ammesso: entra nella ludoteca con questa email."});
-  const giochiScelti = Array.isArray(d.giochi) ? d.giochi.map(String).filter(s => /^[a-z0-9-]{1,80}$/.test(s)).slice(0, 200) : [];
+  if (liberi(env).includes(email) || (amm[email] && amm[email].giochi === "tutti")) return json({ok: true, testo: "Sei già ammesso a tutti i giochi: entra nella ludoteca con questa email."});
+  let giochiScelti = Array.isArray(d.giochi) ? d.giochi.map(String).filter(s => /^[a-z0-9-]{1,80}$/.test(s)).slice(0, 200) : [];
+  if (amm[email]) {                                     // già ammesso a qualche gioco: chiede di aggiungerne altri
+    giochiScelti = giochiScelti.filter(s => !amm[email].giochi.includes(s));
+    if (!giochiScelti.length) return json({ok: false, testo: "Accendi la targhetta dei giochi che vuoi aggiungere: quelli verdi li hai già."});
+  }
   const voce = {email, nome, messaggio: String(d.messaggio || "").trim().slice(0, 1000), giochi: giochiScelti,
-                quando: new Date().toISOString(), stato: "attesa"};
+                quando: new Date().toISOString(), stato: "attesa", ...(amm[email] ? {ampliamento: true} : {})};
   if (gia) Object.assign(gia, voce);
   else {
     if (ric.filter(r => r.stato === "attesa").length >= MAX_ATTESA) return json({ok: false, testo: "Troppe richieste in attesa: riprova fra qualche giorno."});
     ric.push(voce);
   }
   await scriviJSON(env, R_RICHIESTE, ric);
-  return json({ok: true, testo: "Richiesta ricevuta. Ti avviseranno quando sarà accettata; puoi anche ricontrollare qui sotto."});
+  return json({ok: true, testo: amm[email] ? `Richiesta di ${giochiScelti.length} ${giochiScelti.length === 1 ? "gioco" : "giochi"} in più ricevuta: intanto continui a giocare a quelli che hai.`
+    : "Richiesta ricevuta. Ti avviseranno quando sarà accettata; puoi anche ricontrollare qui sotto."});
 }
 
 async function azione(req, env) {
@@ -195,12 +206,14 @@ async function azione(req, env) {
   let cambiaAccess = false, testo = "";
   if (d.azione === "accetta") {
     if (!r) return json({ok: false, testo: "Richiesta non trovata."});
-    amm[email] = {nome: r.nome, giochi: giochiOk, quando: new Date().toISOString()};
+    const prima = amm[email];
+    amm[email] = {nome: r.nome, giochi: giochiOk, quando: prima ? prima.quando : new Date().toISOString()};
     ric.splice(ric.indexOf(r), 1);
-    cambiaAccess = true; testo = `${r.nome} è ammesso: può entrare con ${email}.`;
+    cambiaAccess = true; testo = prima ? `Giochi di ${r.nome} aggiornati.` : `${r.nome} è ammesso: può entrare con ${email}.`;
   } else if (d.azione === "rifiuta") {
     if (!r) return json({ok: false, testo: "Richiesta non trovata."});
-    r.stato = "rifiutata"; testo = `Richiesta di ${r.nome} rifiutata.`;
+    if (r.ampliamento) { ric.splice(ric.indexOf(r), 1); testo = `Giochi in più per ${r.nome} non concessi: resta con quelli che aveva.`; }
+    else { r.stato = "rifiutata"; testo = `Richiesta di ${r.nome} rifiutata.`; }
   } else if (d.azione === "riapri") {
     if (!r) return json({ok: false, testo: "Richiesta non trovata."});
     r.stato = "attesa"; testo = `Richiesta di ${r.nome} di nuovo in attesa.`;
@@ -247,7 +260,7 @@ export default {
       const prop = email === proprietario(env);
       if (prop || liberi(env).includes(email)) return json({email, proprietario: prop, giochi: "tutti"});
       const a = (await ammessi(env))[email];
-      return json({email, proprietario: false, giochi: a ? a.giochi : []});
+      return json({email, proprietario: false, nome: a ? a.nome || "" : "", giochi: a ? a.giochi : []});
     }
     if (apex && url.pathname.startsWith("/richieste")) {
       const email = await emailVerificata(req, env).catch(() => null);

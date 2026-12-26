@@ -273,7 +273,7 @@ footer p{margin:0 0 6px;max-width:760px}
   <div class="wrap head">
     <div>
       <p class="kicker">Giochi da tavolo · versioni digitali<a class="richieste hidden" id="richieste" href="/richieste"></a></p>
-      <p class="chisei hidden" id="chisei"><span id="chiemail"></span> · <a href="/cdn-cgi/access/logout">Esci</a></p>
+      <p class="chisei hidden" id="chisei"><span id="chiemail"></span> · <a href="/richiesta" id="altrigiochi" class="hidden">Chiedi altri giochi</a><span id="altrisep" class="hidden"> · </span><a href="/cdn-cgi/access/logout">Esci</a></p>
       <h1>La ludoteca digitale</h1>
       <p class="lede">I giochi da tavolo che ho convertito in digitale. Si aprono nel browser, senza installare niente; quelli con il bollino verde si giocano anche online con gli amici, con il codice della stanza.</p>
     </div>
@@ -668,7 +668,12 @@ Promise.all([fetch("giochi.json", {cache: "no-cache"}).then(r => r.json()), legg
   if (io && io.email) {
     document.getElementById("chiemail").textContent = "Sei entrato come " + io.email;
     document.getElementById("chisei").classList.remove("hidden");
-    if (Array.isArray(io.giochi)) all = all.filter(g => io.giochi.includes(slugRepo(g.repo)));
+    if (Array.isArray(io.giochi)) {
+      all = all.filter(g => io.giochi.includes(slugRepo(g.repo)));
+      document.getElementById("altrigiochi").classList.remove("hidden");   // chi non li ha tutti può chiederne altri
+      document.getElementById("altrisep").classList.remove("hidden");
+    }
+    try { localStorage.setItem("ludoteca-io", JSON.stringify({email: io.email, nome: io.nome || ""})); } catch (e) {}
   }
   if (SOLO_CONV) all = all.filter(condiviso);
   tutti = all;

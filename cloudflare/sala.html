@@ -203,7 +203,9 @@ function richiesteDi(s) { return DATI.richieste.filter(r => r.stato === "attesa"
 function personaDati() {
   if (!persona) return null;
   const r = DATI.richieste.find(x => x.email === persona);
-  if (r) return {tipo: r.stato === "rifiutata" ? "rif" : "att", nome: r.nome, email: r.email, chiesti: r.giochi || [], messaggio: r.messaggio, quando: r.quando};
+  if (r) { const a = DATI.ammessi[persona];
+    return {tipo: r.stato === "rifiutata" ? "rif" : "att", nome: r.nome, email: r.email, chiesti: r.giochi || [], messaggio: r.messaggio, quando: r.quando,
+      gia: r.ampliamento && a && Array.isArray(a.giochi) ? a.giochi : []}; }
   const a = DATI.ammessi[persona];
   return a ? {tipo: "amm", nome: a.nome || persona, email: persona, chiesti: [], quando: a.quando, giochi: a.giochi} : null;
 }
@@ -217,7 +219,8 @@ function targa(g) {
   const chiesto = p.chiesti.includes(g.s), dentro = tutti || selezione.has(g.s);
   if (p.tipo === "rif") return [chiesto ? "no" : "", "Richiesto"];
   if (p.tipo === "amm") return [dentro ? "ok" : "", "Concesso"];
-  return [dentro ? (chiesto ? "on" : "ok") : "", chiesto ? "Richiesto" : (dentro ? "Aggiunto" : "Richiesto")];
+  const gia = (p.gia || []).includes(g.s);
+  return [dentro ? (chiesto ? "on" : "ok") : "", chiesto ? "Richiesto" : gia ? "Concesso" : (dentro ? "Aggiunto" : "Richiesto")];
 }
 
 // ---------- filtri ----------
@@ -340,6 +343,10 @@ function barraVisitatore(soloConta) {
     <span class="esito"><button class="pulsante sec" id="controlla" type="button">Controlla se è accettata</button><span class="spia" id="spia" role="status">-</span></span>
     <p class="msg" id="msg" role="status">Accendi le targhette dei giochi che ti interessano (facoltativo), poi scrivi nome ed email.</p>`;
   barraVisitatore(true);
+  try {                                                  // arrivando dalla ludoteca: email già nota, si controlla subito
+    const io = JSON.parse(localStorage.getItem("ludoteca-io") || "null");
+    if (io && io.email) { $("email").value = io.email; if (io.nome) $("nome").value = io.nome; setTimeout(() => $("controlla").click(), 600); }
+  } catch (e) {}
   const msg = (t, c) => { $("msg").className = "msg " + (c || ""); $("msg").textContent = t; };
   const spia = (c, t) => { $("spia").className = "spia " + c; $("spia").textContent = t; };
   $("invia").addEventListener("click", () => {
@@ -347,7 +354,7 @@ function barraVisitatore(soloConta) {
     if (!$("email").checkValidity() || !$("email").value) { msg("Controlla l'email.", "err"); $("email").focus(); return; }
     $("invia").disabled = true; msg("Invio…");
     manda({azione: "invia", nome: $("nome").value, email: $("email").value, messaggio: $("messaggio").value, sito: $("sito").value, giochi: [...scelti]})
-      .then(r => { msg(r.testo, r.ok ? "ok" : "err"); if (r.ok) spia("att", "In attesa"); })
+      .then(r => { msg(r.testo, r.ok ? "ok" : "err"); if (r.ok && !concessi) spia("att", "In attesa"); })
       .catch(() => msg("Non riesco a inviare la richiesta. Riprova fra poco.", "err"))
       .finally(() => { $("invia").disabled = false; });
   });
@@ -356,7 +363,7 @@ function barraVisitatore(soloConta) {
     spia("", "..."); 
     manda({azione: "stato", email: $("email").value}).then(r => {
       msg(r.testo, r.esito === "si" ? "ok" : r.esito === "no" ? "err" : "");
-      if (r.esito === "si") { spia("si", "SÌ"); concessi = r.giochi === "tutti" ? "tutti" : new Set(r.giochi || []); }
+      if (r.esito === "si") { spia("si", "SÌ"); concessi = r.giochi === "tutti" ? "tutti" : new Set(r.giochi || []); (r.attesa || []).forEach(s => scelti.add(s)); barraVisitatore(true); }
       else if (r.esito === "no") spia("no", "NO");
       else if (r.esito === "attesa") { spia("att", "In attesa"); (r.giochi || []).forEach(s => scelti.add(s)); barraVisitatore(true); }
       else spia("", "-");
@@ -387,7 +394,7 @@ function pannelloProprietario() {
     box.innerHTML = `<div class="carta"><h2>Persone</h2>
       ${sel ? `<p class="chi-ha">${esc(sel.titolo)}: ${richiesteDi(sel.s).length ? "chiesto da chi ha il bordo acceso." : "nessuna richiesta in attesa."}</p>` : `<p class="chi-ha">Tocca una persona per aprire la sua scheda e scegliere i giochi sul muro.</p>`}
       <div class="elenco">
-      <h3>In attesa (${att.length})</h3>${att.map(r => riga("att", r.email, r.nome, "chiesto il " + data(r.quando) + " · " + ((r.giochi || []).length ? (r.giochi.length + ((r.giochi.length === 1) ? " gioco" : " giochi")) : "tutti i giochi"), r.giochi || [],
+      <h3>In attesa (${att.length})</h3>${att.map(r => riga("att", r.email, r.nome, (r.ampliamento ? "già ammesso, chiede altri giochi il " : "chiesto il ") + data(r.quando) + " · " + ((r.giochi || []).length ? (r.giochi.length + ((r.giochi.length === 1) ? " gioco" : " giochi")) : "tutti i giochi"), r.giochi || [],
         `<button class="pulsante" data-az="accetta" data-subito="1">Accetta</button><button class="pulsante sec" data-az="rifiuta" data-subito="1">Rifiuta</button>`)).join("") || '<p class="chi-ha">Nessuna richiesta in attesa.</p>'}
       <h3>Ammessi (${amm.length})</h3>${amm.map(([e, a]) => riga("amm", e, a.nome || e, "ammesso il " + data(a.quando) + " · " + (a.giochi === "tutti" ? "tutti i giochi" : (a.giochi || []).length + " giochi"), [], "")).join("") || '<p class="chi-ha">Nessuno, per ora.</p>'}
       ${rif.length ? `<h3>Rifiutate (${rif.length})</h3>${rif.map(r => riga("rif", r.email, r.nome, "chiesto il " + data(r.quando), r.giochi || [], "")).join("")}` : ""}
@@ -403,7 +410,7 @@ function pannelloProprietario() {
     .map(g => `<span class="${p.chiesti.includes(g.s) ? "ch" : ""}">${esc(g.titolo)}${selezione.has(g.s) ? "" : " (non concesso)"}</span>`).join("") || "<span>Nessun gioco acceso</span>";
   box.innerHTML = `<div class="carta">
     <div class="bottoni"><button class="pulsante sec" data-az="lista">Tutte le persone</button></div>
-    <span class="stato ${p.tipo}">${{att: "Richiesta in attesa", amm: "Ammesso", rif: "Richiesta rifiutata"}[p.tipo]}</span>
+    <span class="stato ${p.tipo}">${p.tipo === "att" && (p.gia || []).length ? "Già ammesso: chiede altri giochi" : {att: "Richiesta in attesa", amm: "Ammesso", rif: "Richiesta rifiutata"}[p.tipo]}</span>
     <h2>${esc(p.nome)}</h2><p class="sotto">${esc(p.email)} · ${esc(info)}</p>
     ${p.messaggio ? `<p class="mess">«${esc(p.messaggio)}»</p>` : ""}
     ${p.tipo !== "rif" ? `<p class="chi-ha">Sul muro accendi o spegni la targhetta dei giochi da concedere${p.tipo === "att" ? " (accese in giallo quelle che ha chiesto)" : ""}.</p>
@@ -415,7 +422,7 @@ function scegliPersona(email) {
   persona = persona === email ? null : email;
   const p = personaDati();
   if (p && p.tipo === "amm") { tutti = p.giochi === "tutti"; selezione = new Set(tutti ? [] : p.giochi || []); }
-  else if (p) { tutti = !p.chiesti.length; selezione = new Set(p.chiesti); }
+  else if (p) { tutti = !p.chiesti.length && !(p.gia || []).length; selezione = new Set([...(p.gia || []), ...p.chiesti]); }
   else { tutti = false; selezione = new Set(); }
   barraProprietario(""); disegnaMuro(); disegnaScheda();
 }
@@ -435,7 +442,8 @@ document.addEventListener("click", e => {
   let p = personaDati();
   if (b.dataset.subito && riga) {                       // dall'elenco: accetta (i giochi che ha chiesto) o rifiuta al volo
     const r = DATI.richieste.find(x => x.email === riga.dataset.email);
-    p = {email: riga.dataset.email}; tutti = !(r.giochi || []).length; selezione = new Set(r.giochi || []);
+    const a = DATI.ammessi[r.email], gia = r.ampliamento && a && Array.isArray(a.giochi) ? a.giochi : [];
+    p = {email: riga.dataset.email}; tutti = !(r.giochi || []).length && !gia.length; selezione = new Set([...gia, ...(r.giochi || [])]);
   }
   if (!p) return;
   if (az === "togli" && !confirm("Togliere l'accesso a " + p.email + "?")) return;
