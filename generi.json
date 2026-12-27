@@ -205,5 +205,9 @@
     "Deckbuilding",
     "Piazzamento lavoratori",
     "Avventura"
+  ],
+  "Viandanti": [
+    "Gestionali",
+    "Storici"
   ]
 }
