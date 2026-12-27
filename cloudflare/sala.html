@@ -69,6 +69,26 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:1
 .targa.ok{color:#05301c;background:linear-gradient(#9cf5c8,#3fcf8a);border-color:#c8ffe2;box-shadow:0 0 12px rgba(95,224,160,.7),inset 0 1px 0 rgba(255,255,255,.6)}
 .targa.no{color:#3a0d06;background:linear-gradient(#ff9c8c,#e2543d);border-color:#ffc2b8;box-shadow:0 0 10px rgba(255,107,85,.6)}
 .niente{color:var(--tenue);padding:30px;text-align:center}
+/* vista a scaffale: i dorsi veri sulle mensole */
+.vista{display:inline-flex;border:1px solid var(--ottone-scuro);border-radius:999px;overflow:hidden}
+.vista button{border:0;background:#1c110a;padding:7px 14px;cursor:pointer}
+.vista button[aria-pressed=true]{background:var(--ottone);color:#24160c;font-weight:600}
+.scaffale{display:flex;flex-wrap:wrap;align-items:flex-end;align-content:flex-start;padding:0 6px;
+  background:linear-gradient(to bottom,transparent 0 236px,#7a4e2a 236px 240px,#5a3820 240px 248px,rgba(0,0,0,.55) 248px 252px) 0 0/100% 252px}
+.dors{height:252px;padding-bottom:16px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;margin:0 1px;cursor:pointer;border:0;background:none}
+.dorso{display:block;border-radius:2px;background:var(--img) center/100% 100% no-repeat,var(--col,#3a2a1a);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.35),inset 3px 0 4px -2px rgba(255,255,255,.25),inset -4px 0 5px -2px rgba(0,0,0,.5),2px 0 3px rgba(0,0,0,.5);transition:transform .15s,box-shadow .15s}
+.dorso.disegnato{display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;font:700 12px/1 Cinzel,serif;color:#f3d58f;overflow:hidden;padding:6px 0;text-shadow:0 1px 0 #000}
+.dors:hover .dorso{transform:translateY(-6px)}
+.dors.attivo .dorso{transform:translateY(-10px);box-shadow:0 0 0 2px var(--ottone2),0 0 16px rgba(243,213,143,.6)}
+.dors .luce{display:block;width:100%;height:5px;margin-top:3px;border-radius:2px;background:#2a1c10}
+.dors .luce.on{background:var(--ambra);box-shadow:0 0 8px var(--ambra)}.dors .luce.ok{background:var(--verde);box-shadow:0 0 8px var(--verde)}.dors .luce.no{background:var(--rosso);box-shadow:0 0 8px var(--rosso)}
+.dors.on .dorso{box-shadow:0 0 0 2px var(--ambra),0 0 12px rgba(255,181,61,.6)}.dors.ok .dorso{box-shadow:0 0 0 2px var(--verde),0 0 12px rgba(95,224,160,.55)}
+.filtroP{display:flex;flex-wrap:wrap;gap:6px}
+.filtroP button{flex:1 1 0;min-width:110px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.28);border-radius:9px;padding:8px 10px;cursor:pointer;font-weight:600;font-size:13.5px}
+.filtroP button i{font-style:normal;display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.filtroP .f-ok i{background:var(--verde)}.filtroP .f-ch i{background:var(--ambra)}.filtroP .f-da i{background:#8a7b66}
+.filtroP button[aria-pressed=true]{background:var(--ottone);color:#24160c;border-color:var(--ottone2)}
 
 /* la scheda sul panno verde */
 .scheda{min-height:0;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;position:relative;
@@ -163,6 +183,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:1
     <select id="sezione" aria-label="Sezione"><option value="">Conversioni e originali</option><option value="conversione">Solo conversioni</option><option value="originale">Solo originali</option></select>
     <select id="solo" aria-label="Mostra"><option value="">Tutte le copertine</option><option value="accese">Solo con la targhetta accesa</option></select>
     <select id="ordina" aria-label="Ordina"><option value="titolo">Titolo A-Z</option><option value="recenti">Aggiunti di recente</option><option value="voto">Voto BGG</option><option value="leggeri">Dal più leggero</option><option value="pesanti">Dal più impegnativo</option></select>
+    <span class="vista" role="group" aria-label="Vista"><button type="button" data-vista="scaffale" aria-pressed="true">Scaffale</button><button type="button" data-vista="muro" aria-pressed="false">Muro</button></span>
     <span class="conta" id="conta"></span>
   </div>
   <div class="persone" id="persone" hidden></div>
@@ -187,13 +208,16 @@ let GIOCHI = [], attivo = null;
 // visitatore
 const scelti = new Set(); let concessi = null;               // concessi: null, "tutti" o Set, dopo «Controlla»
 // proprietario
-let DATI = {richieste: [], ammessi: {}}, persona = null, selezione = new Set(), tutti = false;
+let DATI = {richieste: [], ammessi: {}}, persona = null, selezione = new Set(), tutti = false, filtroP = "";
+let VISTA = "scaffale", DORSI = {};
+try { VISTA = localStorage.getItem("sala-vista") || "scaffale"; } catch (e) {}
 
 function caricaGiochi() {
   return fetch(GH + "giochi.json", {cache: "no-store"}).then(r => r.json()).then(g => {
     GIOCHI = g.map(x => Object.assign({}, x, {s: slug(x.repo), img: x.img ? GH + x.img : ""}));
     const generi = [...new Set(GIOCHI.flatMap(x => x.generi || []))].sort((a, b) => a.localeCompare(b, "it"));
     $("genere").insertAdjacentHTML("beforeend", generi.map(x => `<option>${esc(x)}</option>`).join(""));
+    return fetch(GH + "dorsi/indice.json", {cache: "no-store"}).then(r => r.json()).then(l => { l.forEach(d => { if (d.repo) DORSI[slug(d.repo)] = d; }); }).catch(() => {});
   }).catch(() => { GIOCHI = []; });
 }
 const gioco = s => GIOCHI.find(g => g.s === s);
@@ -224,6 +248,12 @@ function targa(g) {
 }
 
 // ---------- filtri ----------
+function categoria(g) {                                 // per la persona aperta: approvato, richiesto o da richiedere
+  const p = personaDati(); if (!p) return "";
+  if (tutti || selezione.has(g.s)) return "ok";
+  if (p.chiesti.includes(g.s)) return "ch";
+  return "da";
+}
 function filtrati() {
   const q = norm($("q").value.trim()), modo = $("modo").value, gen = $("genere").value, gio = $("gioc").value, sez = $("sezione").value, solo = $("solo").value;
   let l = GIOCHI.filter(g => {
@@ -234,6 +264,7 @@ function filtrati() {
     if (sez && g.sezione !== sez) return false;
     if (gio && g.bgg && g.bgg.max) { const n = +gio; if (n === 5 ? g.bgg.max < 5 : (g.bgg.min > n || g.bgg.max < n)) return false; }
     if (solo && !targa(g)[0]) return false;
+    if (filtroP && MODO === "proprietario") { const c = categoria(g); if (c !== filtroP) return false; }
     if (q) { const t = norm([g.titolo, g.sottotitolo, g.repo, (g.generi || []).join(" "), g.bgg && (g.bgg.autori || []).join(" ")].join(" ")); if (!q.split(/\s+/).every(p => t.includes(p))) return false; }
     return true;
   });
@@ -246,6 +277,18 @@ function filtrati() {
 function disegnaMuro() {
   const l = filtrati();
   $("conta").textContent = l.length === GIOCHI.length ? `${l.length} giochi` : `${l.length} di ${GIOCHI.length}`;
+  $("griglia").className = VISTA === "scaffale" ? "scaffale" : "griglia";
+  document.querySelectorAll("[data-vista]").forEach(b => b.setAttribute("aria-pressed", b.dataset.vista === VISTA));
+  if (VISTA === "scaffale") {
+    $("griglia").innerHTML = l.length ? l.map(g => {
+      const [c] = targa(g), d = DORSI[g.s];
+      const k = d ? Math.min(700, 216 / d.a) : 0, h = d ? Math.round(d.a * k) : 200, w = d ? Math.max(16, Math.round(d.s * k)) : 40;
+      const dor = d ? `<span class="dorso" style="width:${w}px;height:${h}px;--img:url('${GH}dorsi/${esc(d.file)}');--col:${esc(d.colore || "#3a2a1a")}"></span>`
+        : `<span class="dorso disegnato" style="width:${w}px;height:${h}px">${esc(g.titolo)}</span>`;
+      return `<button type="button" class="dors ${c}${g.s === attivo ? " attivo" : ""}" data-s="${g.s}" data-az="apri" title="${esc(g.titolo)}">${dor}<span class="luce ${c}" data-az="targa"></span></button>`;
+    }).join("") : `<p class="niente">Nessun gioco con questi filtri.</p>`;
+    return;
+  }
   $("griglia").innerHTML = l.length ? l.map(g => {
     const [c, t] = targa(g);
     return `<div class="tess${g.s === attivo ? " attivo" : ""}" data-s="${g.s}">
@@ -258,7 +301,8 @@ function aggiornaTarghe() {
   document.querySelectorAll("#griglia [data-s]").forEach(el => {
     const g = gioco(el.dataset.s); if (!g) return;
     const [c, t] = targa(g), b = el.querySelector(".targa");
-    b.className = "targa " + c; b.textContent = t;
+    if (el.classList.contains("dors")) { el.className = "dors " + c; el.querySelector(".luce").className = "luce " + c; }
+    else { b.className = "targa " + c; b.textContent = t; }
     el.classList.toggle("attivo", g.s === attivo);
   });
 }
@@ -310,7 +354,7 @@ function commuta(s) {
     const p = personaDati(); if (!p || p.tipo === "rif" || tutti) return;
     selezione.has(s) ? selezione.delete(s) : selezione.add(s);
   }
-  aggiornaTarghe(); if (s === attivo) disegnaScheda();
+  aggiornaTarghe(); if (s === attivo || MODO === "proprietario") disegnaScheda();
 }
 
 $("griglia").addEventListener("click", e => {
@@ -319,7 +363,14 @@ $("griglia").addEventListener("click", e => {
   if (b.dataset.az === "apri" && !(MODO === "proprietario" && persona)) apri(t.dataset.s);
   else { if (attivo !== t.dataset.s) apri(t.dataset.s); commuta(t.dataset.s); }
 });
-$("sch").addEventListener("click", e => { if (e.target.closest("[data-az=targa]") && attivo) commuta(attivo); });
+$("sch").addEventListener("click", e => {
+  const f = e.target.closest("[data-filtro]");
+  if (f) { filtroP = filtroP === f.dataset.filtro ? "" : f.dataset.filtro; disegnaMuro(); disegnaScheda(); return; }
+  if (e.target.closest("[data-az=targa]") && attivo) commuta(attivo);
+});
+document.querySelectorAll("[data-vista]").forEach(b => b.addEventListener("click", () => {
+  VISTA = b.dataset.vista; try { localStorage.setItem("sala-vista", VISTA); } catch (e) {} disegnaMuro();
+}));
 $("chiudi").addEventListener("click", () => { attivo = null; if (MODO === "proprietario") persona = null; aggiornaTarghe(); disegnaScheda(); });
 ["q", "modo", "genere", "gioc", "sezione", "solo", "ordina"].forEach(id => $(id).addEventListener(id === "q" ? "input" : "change", disegnaMuro));
 addEventListener("keydown", e => {
@@ -406,20 +457,21 @@ function pannelloProprietario() {
   const puls = p.tipo === "att" ? `<button class="pulsante" data-az="accetta">Accetta (${n})</button><button class="pulsante sec" data-az="rifiuta">Rifiuta</button>`
     : p.tipo === "amm" ? `<button class="pulsante" data-az="modifica">Salva i giochi (${n})</button><button class="pulsante sec" data-az="togli">Togli l'accesso</button>`
     : `<button class="pulsante sec" data-az="riapri">Rimetti in attesa</button><button class="pulsante sec" data-az="cancella">Cancella</button>`;
-  const elenco = tutti ? "<span>Tutti i giochi della ludoteca</span>" : GIOCHI.filter(g => selezione.has(g.s) || (p.tipo !== "amm" && p.chiesti.includes(g.s)))
-    .map(g => `<span class="${p.chiesti.includes(g.s) ? "ch" : ""}">${esc(g.titolo)}${selezione.has(g.s) ? "" : " (non concesso)"}</span>`).join("") || "<span>Nessun gioco acceso</span>";
+  const conta = {ok: 0, ch: 0, da: 0}; GIOCHI.forEach(g => conta[categoria(g)]++);
+  const fb = (k, cl, t) => `<button type="button" class="${cl}" data-filtro="${k}" aria-pressed="${filtroP === k}"><i></i>${t} (${conta[k]})</button>`;
+  const elenco = `<div class="filtroP">${fb("ok", "f-ok", "Approvati")}${fb("ch", "f-ch", "Richiesti")}${fb("da", "f-da", "Da richiedere")}</div>`;
   box.innerHTML = `<div class="carta">
     <div class="bottoni"><button class="pulsante sec" data-az="lista">Tutte le persone</button></div>
     <span class="stato ${p.tipo}">${p.tipo === "att" && (p.gia || []).length ? "Già ammesso: chiede altri giochi" : {att: "Richiesta in attesa", amm: "Ammesso", rif: "Richiesta rifiutata"}[p.tipo]}</span>
     <h2>${esc(p.nome)}</h2><p class="sotto">${esc(p.email)} · ${esc(info)}</p>
     ${p.messaggio ? `<p class="mess">«${esc(p.messaggio)}»</p>` : ""}
-    ${p.tipo !== "rif" ? `<p class="chi-ha">Sul muro accendi o spegni la targhetta dei giochi da concedere${p.tipo === "att" ? " (accese in giallo quelle che ha chiesto)" : ""}.</p>
+    ${p.tipo !== "rif" ? `<p class="chi-ha">Tocca i giochi a sinistra per approvarli o togliere l'approvazione. I tre pulsanti mostrano solo gli approvati, solo i richiesti o quelli che non ha chiesto.</p>
       <label class="tutti"><input type="checkbox" id="tutti"${tutti ? " checked" : ""}> Tutti i giochi</label>` : ""}
-    <div class="scelti">${elenco}</div>
+    ${p.tipo !== "rif" ? elenco : ""}<div style="flex:1"></div>
     <div class="bottoni">${puls}</div></div>`;
 }
 function scegliPersona(email) {
-  persona = persona === email ? null : email;
+  persona = persona === email ? null : email; filtroP = "";
   const p = personaDati();
   if (p && p.tipo === "amm") { tutti = p.giochi === "tutti"; selezione = new Set(tutti ? [] : p.giochi || []); }
   else if (p) { tutti = !p.chiesti.length && !(p.gia || []).length; selezione = new Set([...(p.gia || []), ...p.chiesti]); }
@@ -462,7 +514,7 @@ document.addEventListener("click", e => {
 });
 document.addEventListener("change", e => {
   if (e.target.id !== "tutti") return;
-  tutti = e.target.checked; aggiornaTarghe(); disegnaScheda();
+  tutti = e.target.checked; if (filtroP) disegnaMuro(); else aggiornaTarghe(); disegnaScheda();
 });
 
 // ---------- avvio ----------
