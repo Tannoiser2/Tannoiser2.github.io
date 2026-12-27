@@ -176,11 +176,34 @@
     "Astratti",
     "Fantasy"
   ],
-  "Case-della-Follia": ["Cooperativi", "Avventura"],
-  "Codenames": ["Party"],
-  "Echoes-of-Time": ["Fantasy", "Gestionali"],
-  "Bang": ["Party"],
-  "Hitler-Reich": ["Wargame", "Storici"],
-  "Undaunted": ["Wargame", "Storici"],
-  "Taboo": ["Party"]
+  "Case-della-Follia": [
+    "Cooperativi",
+    "Avventura"
+  ],
+  "Codenames": [
+    "Party"
+  ],
+  "Echoes-of-Time": [
+    "Fantasy",
+    "Gestionali"
+  ],
+  "Bang": [
+    "Party"
+  ],
+  "Hitler-Reich": [
+    "Wargame",
+    "Storici"
+  ],
+  "Undaunted": [
+    "Wargame",
+    "Storici"
+  ],
+  "Taboo": [
+    "Party"
+  ],
+  "Arnak": [
+    "Deckbuilding",
+    "Piazzamento lavoratori",
+    "Avventura"
+  ]
 }
