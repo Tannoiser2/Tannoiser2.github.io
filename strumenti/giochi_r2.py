@@ -251,7 +251,9 @@ def main():
         if r.get("fork") or r.get("archived") or nome.lower() in NON_GIOCHI:
             continue
         try:
-            a = gh(f"/repos/{r['full_name']}/actions/artifacts?name=github-pages&per_page=1")
+            # GitHub non li elenca sempre dal più recente: se ne prendono alcuni e si sceglie il più nuovo
+            a = gh(f"/repos/{r['full_name']}/actions/artifacts?name=github-pages&per_page=10")
+            a["artifacts"] = sorted(a.get("artifacts", []), key=lambda x: x.get("created_at") or "", reverse=True)
         except urllib.error.HTTPError as e:
             if e.code in (401, 403):
                 pc.esci("Il token LUDOTECA_TOKEN non può leggere le Actions dei giochi: aggiungigli il permesso "
