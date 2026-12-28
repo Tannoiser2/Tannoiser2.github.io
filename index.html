@@ -321,7 +321,7 @@ footer p{margin:0 0 6px;max-width:760px}
     <h2 id="nov-t">Aggiunti di recente</h2>
     <div class="strip" id="strip"></div>
   </section>
-  <div class="ownerbar" id="ownerbar"><span class="msg" id="ownermsg"></span><a href="condivisa/" target="_blank" rel="noopener">Apri la ludoteca condivisa</a><button type="button" id="esci">Esci</button></div>
+  <div class="ownerbar" id="ownerbar"><span class="msg" id="ownermsg"></span><button type="button" id="esci">Esci</button></div>
   <dialog id="scaffale" aria-label="Scheda del gioco"><div class="in"></div></dialog>
   <p class="empty hidden" id="empty">Nessun gioco con questi filtri.</p>
 
@@ -346,7 +346,7 @@ footer p{margin:0 0 6px;max-width:760px}
     <p>Adattamenti digitali non ufficiali, realizzati per uso personale. Giochi, regole, illustrazioni e marchi appartengono ai rispettivi autori ed editori.</p>
     <p>Il codice di ogni gioco è su <a href="https://github.com/Tannoiser2">GitHub</a>. Schede dei giochi da <a href="https://boardgamegeek.com">BoardGameGeek</a>.</p>
     <p class="bggnote" id="bggnote"></p>
-    <p id="pgestisci"><button type="button" class="gestisci" id="gestisci">Scegli i giochi della ludoteca condivisa</button></p>
+    <p id="pgestisci"><button type="button" class="gestisci" id="gestisci">Scegli i giochi da smartphone</button></p>
   </div>
 </footer>
 
@@ -394,7 +394,6 @@ function card(g){
       ${facts(g.bgg)}
       <p class="desc">${esc(g.descrizione)}</p>
       </div>
-      <label class="share"><input type="checkbox" data-elenco="condivisi" data-repo="${esc(g.repo)}"><span>Nella ludoteca condivisa</span></label>
       <label class="share stel"><input type="checkbox" data-elenco="smartphone" data-repo="${esc(g.repo)}"><span>Si gioca da smartphone</span></label>
       <div class="actions">
         <a class="btn play" href="${esc(g.gioca)}" aria-label="Gioca a ${esc(g.titolo)}">Gioca</a>
@@ -411,7 +410,7 @@ const DB = "https://flammerouge-f8669-default-rtdb.europe-west1.firebasedatabase
 const FB = {apiKey: "AIzaSyCf1NQodB-J3OrdU_gHYQ1I6VJtXBk1ciU", authDomain: "flammerouge-f8669.firebaseapp.com",
             databaseURL: DB, projectId: "flammerouge-f8669"};
 const qs = new URLSearchParams(location.search);
-const SOLO_CONV = !!document.documentElement.dataset.solo || qs.has("condivisa") || qs.has("conversioni");
+const SOLO_CONV = false;                         // la ludoteca condivisa non c'è più: restano la pubblica e la privata
 const chiave = r => String(r).replace(/[.#$\[\]\/]/g, "_");
 // ludoteca/smartphone/<repository> = true: il gioco si gioca da cellulare (anche "smartphone": true nella scheda)
 const elenchi = {condivisi: {}, smartphone: {}};
@@ -713,7 +712,7 @@ function aggiornaSpunte(){
   const n = tutti.filter(condiviso).length, t = tutti.filter(telefono).length;
   if ($("n-tel")) $("n-tel").textContent = t;
   const m = document.getElementById("ownermsg");
-  if (m) m.textContent = `Con le spunte scegli quali giochi compaiono nella ludoteca condivisa (ora ${n} su ${tutti.length}) e quali si giocano da smartphone (${t}).`;
+  if (m) m.textContent = `Con la spunta scegli quali giochi si giocano da smartphone (ora ${t} su ${tutti.length}).`;
 }
 document.addEventListener("change", async e => {
   const i = e.target;

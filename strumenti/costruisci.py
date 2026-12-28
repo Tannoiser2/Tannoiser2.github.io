@@ -222,10 +222,10 @@ def main(out):
         json.dump({"costruita": time.strftime("%Y-%m-%d %H:%M UTC", time.gmtime()),
                    "bgg_giochi": len(info), "bgg_token": bool(BGG_TOKEN), "bgg_problema": STATO_BGG["msg"]},
                   f, ensure_ascii=False, indent=1)
-    # la ludoteca condivisa (i giochi scelti con la spunta) a .../condivisa/; .../conversioni/ è il vecchio indirizzo
-    pagina = open(os.path.join(out, "index.html"), encoding="utf-8").read()
-    pagina = pagina.replace('<html lang="it">', '<html lang="it" data-solo="condivisa">', 1)
-    pagina = pagina.replace("<head>", '<head>\n<base href="../">', 1)
+    # la ludoteca condivisa non c'è più: i vecchi indirizzi .../condivisa/ e .../conversioni/ rimandano alla ludoteca
+    pagina = ('<!doctype html><meta charset="utf-8"><title>La ludoteca digitale</title>'
+              '<meta http-equiv="refresh" content="0; url=../"><link rel="canonical" href="../">'
+              '<p>La ludoteca condivisa non c\'è più: <a href="../">vai alla ludoteca</a>.</p>')
     for cartella in ("condivisa", "conversioni"):
         os.makedirs(os.path.join(out, cartella), exist_ok=True)
         with open(os.path.join(out, cartella, "index.html"), "w", encoding="utf-8") as f:
