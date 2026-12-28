@@ -332,7 +332,7 @@ function disegnaScheda() {
     az = concessi === "tutti" || (concessi && concessi.has(g.s)) ? `<a class="pulsante" href="/">Entra e gioca</a>`
       : `<button class="pulsante ${scelti.has(g.s) ? "sec" : ""}" data-az="targa">${scelti.has(g.s) ? "Togli dalla richiesta" : "Chiedi l'accesso a questo gioco"}</button>`;
   } else if (p && p.tipo !== "rif") {
-    az = tutti ? `<span class="chi-ha">Concessi tutti i giochi: togli la spunta «Tutti i giochi» per scegliere.</span>`
+    az = false ? ""
       : `<button class="pulsante ${selezione.has(g.s) ? "sec" : ""}" data-az="targa">${selezione.has(g.s) ? "Non concedere questo gioco" : "Concedi questo gioco"}</button>`;
   }
   const chi = MODO === "proprietario" && !p ? richiesteDi(g.s).map(r => esc(r.nome)) : [];
@@ -351,7 +351,8 @@ function commuta(s) {
     scelti.has(s) ? scelti.delete(s) : scelti.add(s);
     barraVisitatore(true);
   } else {
-    const p = personaDati(); if (!p || p.tipo === "rif" || tutti) return;
+    const p = personaDati(); if (!p || p.tipo === "rif") return;
+    if (tutti) { tutti = false; selezione = new Set(GIOCHI.map(g => g.s)); }   // da «tutti» si toglie solo quello toccato
     selezione.has(s) ? selezione.delete(s) : selezione.add(s);
   }
   aggiornaTarghe(); if (s === attivo || MODO === "proprietario") disegnaScheda();
@@ -364,6 +365,11 @@ $("griglia").addEventListener("click", e => {
   else { if (attivo !== t.dataset.s) apri(t.dataset.s); commuta(t.dataset.s); }
 });
 $("sch").addEventListener("click", e => {
+  const ts = e.target.closest("[data-az=tuttiSi],[data-az=tuttiNo]");
+  if (ts) {                                              // tutti accesi o tutti spenti, poi si ritoccano uno per uno
+    tutti = false; selezione = ts.dataset.az === "tuttiSi" ? new Set(GIOCHI.map(g => g.s)) : new Set();
+    if (filtroP) disegnaMuro(); else aggiornaTarghe(); disegnaScheda(); return;
+  }
   const f = e.target.closest("[data-filtro]");
   if (f) { filtroP = filtroP === f.dataset.filtro ? "" : f.dataset.filtro; disegnaMuro(); disegnaScheda(); return; }
   if (e.target.closest("[data-az=targa]") && attivo) commuta(attivo);
@@ -466,7 +472,8 @@ function pannelloProprietario() {
     <h2>${esc(p.nome)}</h2><p class="sotto">${esc(p.email)} · ${esc(info)}</p>
     ${p.messaggio ? `<p class="mess">«${esc(p.messaggio)}»</p>` : ""}
     ${p.tipo !== "rif" ? `<p class="chi-ha">Tocca i giochi a sinistra per approvarli o togliere l'approvazione. I tre pulsanti mostrano solo gli approvati, solo i richiesti o quelli che non ha chiesto.</p>
-      <label class="tutti"><input type="checkbox" id="tutti"${tutti ? " checked" : ""}> Tutti i giochi</label>` : ""}
+      <div class="bottoni"><button type="button" class="pulsante sec" data-az="tuttiSi">Approva tutti</button><button type="button" class="pulsante sec" data-az="tuttiNo">Togli tutti</button>
+      <label class="tutti"><input type="checkbox" id="tutti"${tutti ? " checked" : ""}> Tutti, anche i giochi nuovi</label></div>` : ""}
     ${p.tipo !== "rif" ? elenco : ""}<div style="flex:1"></div>
     <div class="bottoni">${puls}</div></div>`;
 }
@@ -489,7 +496,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("#sch button[data-az]"), riga = e.target.closest(".riga[data-email]");
   if (b && b.dataset.az === "lista") { scegliPersona(persona); return; }
   if (!b && riga) { scegliPersona(riga.dataset.email); return; }
-  if (!b || b.dataset.az === "targa") return;
+  if (!b || ["targa", "tuttiSi", "tuttiNo"].includes(b.dataset.az)) return;
   const az = b.dataset.az;
   let p = personaDati();
   if (b.dataset.subito && riga) {                       // dall'elenco: accetta (i giochi che ha chiesto) o rifiuta al volo
