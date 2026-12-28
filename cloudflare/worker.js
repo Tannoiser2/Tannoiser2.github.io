@@ -18,7 +18,8 @@ const TIPI = {
   jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", svg: "image/svg+xml", ico: "image/x-icon",
   ogg: "audio/ogg", mp3: "audio/mpeg", wav: "audio/wav", woff2: "font/woff2", ttf: "font/ttf", txt: "text/plain",
 };
-import SALA from "./sala.html";   // pagina comune di /richiesta e /richieste (muro di copertine e scheda)
+import SALA from "./sala.html";
+import {ludo, conBarra} from "./ludo.js";   // pagina comune di /richiesta e /richieste (muro di copertine e scheda)
 const sala = (modo, titolo) => html(SALA.replaceAll("__MODO__", modo).replaceAll("__TITOLO__", titolo));
 const R_RICHIESTE = "_accessi/richieste.json", R_AMMESSI = "_accessi/ammessi.json";
 const NOME_APP = "Ludoteca", NOME_REGOLA = "Ammessi dalle richieste";
@@ -249,6 +250,13 @@ export default {
     const host = url.hostname.toLowerCase(), dominio = String(env.DOMINIO || "").toLowerCase();
     const apex = host === dominio || host === "www." + dominio;
 
+    const nelDominio = apex || host.endsWith("." + dominio);
+    // chi è online, inviti, calendario (cloudflare/ludo.js)
+    if (nelDominio && (url.pathname.startsWith("/_ludo/") || (apex && url.pathname.startsWith("/calendario")))) {
+      const email = url.pathname === "/_ludo/barra.js" ? null : await emailVerificata(req, env).catch(() => null);
+      return ludo(req, env, url, {email, gioco: apex ? "" : host.slice(0, -(dominio.length + 1)), dominio,
+        proprietario: proprietario(env), liberi: liberi(env), ammessi: () => ammessi(env), nomeProprietario: env.NOME_PROPRIETARIO});
+    }
     if (apex && (url.pathname === "/richiesta" || url.pathname === "/richiesta/")) {
       if (req.method === "POST") return postRichiesta(req, env);
       return sala("visitatore", "Chiedi di entrare");
@@ -258,9 +266,10 @@ export default {
       const email = await emailVerificata(req, env).catch(() => null);
       if (!email) return json({email: null}, 401);
       const prop = email === proprietario(env);
-      if (prop || liberi(env).includes(email)) return json({email, proprietario: prop, giochi: "tutti"});
+      const r2 = Object.keys(await giochi(env));     // i giochi pubblicati qui: la ludoteca li apre sul loro sottodominio
+      if (prop || liberi(env).includes(email)) return json({email, proprietario: prop, giochi: "tutti", r2});
       const a = (await ammessi(env))[email];
-      return json({email, proprietario: false, nome: a ? a.nome || "" : "", giochi: a ? a.giochi : []});
+      return json({email, proprietario: false, nome: a ? a.nome || "" : "", giochi: a ? a.giochi : [], r2});
     }
     if (apex && url.pathname.startsWith("/richieste")) {
       const email = await emailVerificata(req, env).catch(() => null);
@@ -288,8 +297,10 @@ export default {
       }
       if (email && ctx && apertura(req, url)) ctx.waitUntil(registraUso(env, gioco, email).catch(() => {}));
       const lista = await giochi(env);
-      if (lista[gioco]) return servi(req, env, gioco, url, lista[gioco].grandi || {});
+      if (lista[gioco]) return conBarra(await servi(req, env, gioco, url, lista[gioco].grandi || {}), req);
+      return conBarra(await fetch(req), req);        // un gioco pubblicato su Pages
     }
+    if (apex && (url.pathname === "/" || url.pathname === "/index.html")) return conBarra(await fetch(req), req);
     return fetch(req); // la ludoteca, o un gioco pubblicato su Pages
   },
 };

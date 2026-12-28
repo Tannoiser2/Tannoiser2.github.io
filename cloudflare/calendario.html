@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Calendario delle partite · La ludoteca digitale</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--legno1:#2a1a10;--legno2:#3a2416;--ottone:#d6aa55;--ottone2:#f3d58f;--ottone-scuro:#7a5a26;--panno1:#1f5a3c;--panno2:#123a27;--inchiostro:#f4ead6;--tenue:#c9b89a;--ambra:#ffb53d;--verde:#5fe0a0;--rosso:#ff6b55}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;color:var(--inchiostro);font:15px/1.45 Inter,system-ui,sans-serif;overflow:hidden;
+  background:repeating-linear-gradient(92deg,rgba(255,255,255,.018) 0 2px,transparent 2px 9px),radial-gradient(120% 90% at 50% 0%,#5a3820 0%,var(--legno2) 45%,var(--legno1) 100%)}
+button,input,select,textarea{font:inherit;color:inherit}a{color:var(--ottone2)}
+.app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+header{padding:12px 18px;border-bottom:3px solid #1a0f08;box-shadow:0 3px 0 rgba(214,170,85,.25),0 8px 18px rgba(0,0,0,.45);background:linear-gradient(#3b2415,#2b1a0f);
+  display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+header h1{margin:0;font:700 clamp(20px,2.6vw,28px)/1.1 Cinzel,Georgia,serif;letter-spacing:.06em;color:var(--ottone2);text-shadow:0 1px 0 #000}
+header p{margin:0;color:var(--tenue)}header .dx{margin-left:auto;font-size:14px}
+main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(340px,1fr);gap:16px;padding:14px 18px;min-height:0}
+.mese{min-height:0;display:flex;flex-direction:column;border-radius:10px;padding:12px;background:linear-gradient(rgba(0,0,0,.25),rgba(0,0,0,.35)),#3a2414;
+  box-shadow:inset 0 0 0 2px #1a0f08,inset 0 10px 24px rgba(0,0,0,.6)}
+.testa{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.testa h2{flex:1;margin:0;text-align:center;font:700 22px Cinzel,serif;color:var(--ottone2);text-transform:capitalize}
+.giorni,.griglia{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.giorni div{text-align:center;font:700 11px Cinzel,serif;letter-spacing:.12em;color:var(--ottone);text-transform:uppercase}
+.griglia{flex:1;grid-auto-rows:minmax(0,1fr);margin-top:6px;min-height:0}
+.g{position:relative;border:1px solid #1a0f08;border-radius:8px;background:linear-gradient(#4a2e1b,#33200f);padding:5px;cursor:pointer;text-align:left;overflow:hidden;min-height:58px;display:flex;flex-direction:column;gap:3px}
+.g.fuori{opacity:.35}.g.oggi{box-shadow:inset 0 0 0 2px var(--ottone2)}.g.scelto{background:linear-gradient(#6b4a22,#4a2e14);box-shadow:0 0 0 2px var(--ambra),0 0 14px rgba(255,181,61,.4)}
+.g .n{font:700 13px Cinzel,serif;color:#fff6df}.g.passato .n{color:#8f7a5c}
+.g .ev{display:flex;gap:3px;flex-wrap:wrap}.g .ev img,.g .ev span{width:26px;height:26px;border-radius:4px;object-fit:cover;box-shadow:0 2px 4px rgba(0,0,0,.6)}
+.g .ev span{display:inline-block;background:var(--ottone)}.g .ev .io{outline:2px solid var(--verde)}
+.scheda{min-height:0;display:flex;flex-direction:column;border-radius:12px;overflow:hidden;background:radial-gradient(130% 90% at 50% 20%,var(--panno1),var(--panno2));
+  box-shadow:inset 0 0 0 3px #0c2418,inset 0 0 60px rgba(0,0,0,.45),0 0 0 6px #4a2e1b,0 0 0 8px #1a0f08,0 14px 30px rgba(0,0,0,.5)}
+.sch{flex:1;min-height:0;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:10px;scrollbar-width:thin}
+.sch h2{margin:0;font:700 22px Cinzel,serif;color:#fff6df;text-transform:capitalize}
+.sch h3{margin:6px 0 0;font:700 13px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase;color:var(--ottone2)}
+.ev-c{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;padding:10px;border-radius:10px;background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.1)}
+.ev-c img{width:76px;height:76px;object-fit:cover;border-radius:6px;box-shadow:0 6px 12px rgba(0,0,0,.5)}
+.ev-c b{font:700 16px Cinzel,serif;color:#fff6df}.ev-c .q{color:var(--ottone2);font-weight:600}.ev-c p{margin:2px 0;font-size:13.5px;color:#e6efe8}
+.ev-c .chi{color:#b9d2c0;font-size:13px}.ev-c .az{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+.pieno{color:var(--ambra);font-weight:600}
+.pulsante{border:1px solid var(--ottone2);border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:600;background:linear-gradient(#f3d58f,#c99640);color:#24160c;
+  box-shadow:0 3px 0 #6b4c1d;text-decoration:none;display:inline-block}
+.pulsante.sec{background:linear-gradient(#4a2e1b,#2f1c10);color:var(--inchiostro);border-color:var(--ottone-scuro);box-shadow:0 3px 0 #120a05}
+.pulsante:disabled{opacity:.5}.pulsante.picc{padding:6px 11px;font-size:13.5px}
+form{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px;border-radius:10px;background:rgba(0,0,0,.25)}
+form label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:#cfe3d4}form .lungo{grid-column:1/-1}
+form input,form select,form textarea{background:#0f241a;border:1px solid rgba(255,255,255,.2);border-radius:8px;padding:8px 10px;color:#fff6df}
+.msg{margin:0;font-size:13.5px;min-height:1.2em;color:var(--tenue)}.msg.ok{color:var(--verde)}.msg.err{color:var(--rosso)}
+.vuoto{color:#cfe3d4;font-size:14px}
+@media (max-width:900px){body{overflow:auto}.app{height:auto}main{grid-template-columns:1fr}.griglia{grid-auto-rows:64px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><h1>La ludoteca digitale</h1><p>Calendario delle partite</p><span class="dx"><a href="/">Torna alla ludoteca</a></span></header>
+<main>
+  <section class="mese">
+    <div class="testa"><button class="pulsante sec picc" id="prima">Mese prima</button><h2 id="titolo"></h2><button class="pulsante sec picc" id="dopo">Mese dopo</button></div>
+    <div class="giorni"><div>Lun</div><div>Mar</div><div>Mer</div><div>Gio</div><div>Ven</div><div>Sab</div><div>Dom</div></div>
+    <div class="griglia" id="griglia"></div>
+  </section>
+  <aside class="scheda"><div class="sch" id="sch"><p class="vuoto">Carico il calendario…</p></div></aside>
+</main>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const slug = r => String(r).toLowerCase().replace(/[^a-z0-9]/g, "-").replace(/^-+|-+$/g, "");
+const chiave = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const ora = d => new Date(d).toLocaleTimeString("it-IT", {hour: "2-digit", minute: "2-digit"});
+let GIOCHI = {}, IO = null, EVENTI = [], mese = new Date(), scelto = chiave(new Date()), messaggio = ["", ""];
+mese.setDate(1);
+
+function carica() {
+  return Promise.all([
+    fetch("/giochi.json", {cache: "no-cache"}).then(r => r.json()).then(l => l.forEach(g => GIOCHI[slug(g.repo)] = g)).catch(() => {}),
+    fetch("/_ludo/calendario", {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(d => { IO = d.io; EVENTI = d.eventi; }),
+  ]).then(disegna).catch(() => { $("sch").innerHTML = '<p class="vuoto">Il calendario è solo per chi è entrato nella ludoteca privata.</p>'; });
+}
+const giocoDi = s => GIOCHI[s] || {titolo: s};
+const puo = s => IO && (IO.giochi === "tutti" || IO.giochi.includes(s));
+const img = s => giocoDi(s).img ? "/" + giocoDi(s).img : "";
+
+function disegna() {
+  $("titolo").textContent = mese.toLocaleDateString("it-IT", {month: "long", year: "numeric"});
+  const inizio = new Date(mese); inizio.setDate(1 - ((mese.getDay() + 6) % 7));
+  const oggi = chiave(new Date()), perGiorno = {};
+  EVENTI.forEach(ev => (perGiorno[chiave(new Date(ev.quando))] ||= []).push(ev));
+  let h = "";
+  for (let i = 0; i < 42; i++) {
+    const d = new Date(inizio); d.setDate(inizio.getDate() + i);
+    const k = chiave(d), evs = perGiorno[k] || [];
+    h += `<button class="g${d.getMonth() !== mese.getMonth() ? " fuori" : ""}${k === oggi ? " oggi" : ""}${k === scelto ? " scelto" : ""}${k < oggi ? " passato" : ""}" data-k="${k}">
+      <span class="n">${d.getDate()}</span><span class="ev">${evs.slice(0, 6).map(ev => img(ev.gioco) ? `<img src="${esc(img(ev.gioco))}" alt="" class="${ev.ci_sei ? "io" : ""}" title="${esc(ora(ev.quando) + " " + giocoDi(ev.gioco).titolo)}">` : `<span class="${ev.ci_sei ? "io" : ""}"></span>`).join("")}</span></button>`;
+  }
+  $("griglia").innerHTML = h;
+  pannello(perGiorno[scelto] || []);
+}
+function pannello(evs) {
+  const [y, m, d] = scelto.split("-").map(Number), giorno = new Date(y, m - 1, d);
+  const futuri = EVENTI.filter(ev => Date.parse(ev.quando) > Date.now() - 3 * 3600000);
+  const scheda = ev => {
+    const g = giocoDi(ev.gioco), pieno = ev.iscritti.length >= ev.posti, passato = Date.parse(ev.quando) < Date.now() - 3 * 3600000;
+    return `<div class="ev-c">${img(ev.gioco) ? `<img src="${esc(img(ev.gioco))}" alt="">` : "<span></span>"}
+      <div><b>${esc(g.titolo)}</b><p class="q">${esc(new Date(ev.quando).toLocaleDateString("it-IT", {weekday: "long", day: "numeric", month: "long"}))} alle ${esc(ora(ev.quando))}</p>
+      <p class="chi">Fissata da ${esc(ev.autore)} · ${ev.iscritti.length} su ${ev.posti} ${pieno ? '<span class="pieno">· completa</span>' : ""}</p>
+      <p class="chi">Partecipano: ${ev.iscritti.map(esc).join(", ") || "nessuno"}</p>${ev.note ? `<p>${esc(ev.note)}</p>` : ""}</div>
+      <div class="az">${passato ? "" : ev.ci_sei ? `<button class="pulsante sec picc" data-az="esci" data-id="${ev.id}">Non partecipo più</button>`
+        : puo(ev.gioco) ? `<button class="pulsante picc" data-az="iscriviti" data-id="${ev.id}"${pieno ? " disabled" : ""}>Partecipo</button>` : `<a class="pulsante sec picc" href="/richiesta">Chiedi questo gioco</a>`}
+        ${puo(ev.gioco) ? `<a class="pulsante sec picc" href="https://${esc(ev.gioco)}.${location.hostname.replace(/^www\./, "")}/">Apri il gioco</a>` : ""}
+        <a class="pulsante sec picc" href="/_ludo/calendario.ics?id=${encodeURIComponent(ev.id)}">Aggiungi al mio calendario</a>
+        ${ev.puoiAnnullare && !passato ? `<button class="pulsante sec picc" data-az="cancella" data-id="${ev.id}">Annulla la partita</button>` : ""}</div></div>`;
+  };
+  const opzioni = Object.entries(GIOCHI).filter(([s]) => puo(s)).sort((a, b) => a[1].titolo.localeCompare(b[1].titolo, "it"))
+    .map(([s, g]) => `<option value="${esc(s)}">${esc(g.titolo)}</option>`).join("");
+  const passato = scelto < chiave(new Date());
+  $("sch").innerHTML = `<h2>${esc(giorno.toLocaleDateString("it-IT", {weekday: "long", day: "numeric", month: "long"}))}</h2>
+    ${evs.length ? evs.map(scheda).join("") : `<p class="vuoto">${passato ? "Nessuna partita in questo giorno." : "Nessuna partita fissata in questo giorno."}</p>`}
+    ${passato ? "" : `<h3>Fissa una partita</h3>
+    <form id="nuova"><label class="lungo">Gioco<select name="gioco" required>${opzioni}</select></label>
+      <label>Ora<input type="time" name="ora" value="21:00" required></label>
+      <label>Posti (te compreso)<input type="number" name="posti" min="1" max="12" value="4"></label>
+      <label class="lungo">Note (facoltative)<textarea name="note" rows="2" maxlength="500" placeholder="Durata, scenario, regole della casa..."></textarea></label>
+      <button class="pulsante lungo" type="submit">Fissa la partita</button></form>`}
+    <p class="msg ${messaggio[1]}" id="msg">${esc(messaggio[0])}</p>
+    <h3>Prossime partite</h3>${futuri.length ? futuri.slice(0, 12).map(scheda).join("") : '<p class="vuoto">Nessuna in programma.</p>'}`;
+}
+function azione(d) {
+  return fetch("/_ludo/calendario", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(d)}).then(r => r.json())
+    .then(r => { messaggio = [r.testo || "", r.ok ? "ok" : "err"]; if (r.eventi) EVENTI = r.eventi; disegna(); })
+    .catch(() => { messaggio = ["Qualcosa non è andato: riprova.", "err"]; disegna(); });
+}
+$("griglia").addEventListener("click", e => { const b = e.target.closest("[data-k]"); if (b) { scelto = b.dataset.k; messaggio = ["", ""]; disegna(); } });
+$("prima").addEventListener("click", () => { mese.setMonth(mese.getMonth() - 1); disegna(); });
+$("dopo").addEventListener("click", () => { mese.setMonth(mese.getMonth() + 1); disegna(); });
+$("sch").addEventListener("click", e => {
+  const b = e.target.closest("button[data-az]"); if (!b) return;
+  if (b.dataset.az === "cancella" && !confirm("Annullare questa partita?")) return;
+  b.disabled = true; azione({azione: b.dataset.az, id: b.dataset.id});
+});
+$("sch").addEventListener("submit", e => {
+  e.preventDefault();
+  const f = new FormData(e.target), [y, m, d] = scelto.split("-").map(Number), [hh, mm] = String(f.get("ora")).split(":").map(Number);
+  const quando = new Date(y, m - 1, d, hh, mm);
+  azione({azione: "crea", gioco: f.get("gioco"), titolo: giocoDi(f.get("gioco")).titolo, quando: quando.toISOString(), posti: f.get("posti"), note: f.get("note")});
+});
+carica();
+setInterval(() => !document.activeElement.closest("form") && fetch("/_ludo/calendario", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(d => { if (d) { EVENTI = d.eventi; disegna(); } }).catch(() => {}), 60000);
+</script>
+</body>
+</html>

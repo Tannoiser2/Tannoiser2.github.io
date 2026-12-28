@@ -273,7 +273,7 @@ footer p{margin:0 0 6px;max-width:760px}
   <div class="wrap head">
     <div>
       <p class="kicker">Giochi da tavolo · versioni digitali<a class="richieste hidden" id="richieste" href="/richieste"></a></p>
-      <p class="chisei hidden" id="chisei"><span id="chiemail"></span> · <a href="/richiesta" id="altrigiochi" class="hidden">Chiedi altri giochi</a><span id="altrisep" class="hidden"> · </span><a href="/cdn-cgi/access/logout">Esci</a></p>
+      <p class="chisei hidden" id="chisei"><span id="chiemail"></span> · <a href="/calendario">Calendario delle partite</a> · <a href="/richiesta" id="altrigiochi" class="hidden">Chiedi altri giochi</a><span id="altrisep" class="hidden"> · </span><a href="/cdn-cgi/access/logout">Esci</a></p>
       <h1>La ludoteca digitale</h1>
       <p class="lede">I giochi da tavolo che ho convertito in digitale. Si aprono nel browser, senza installare niente; quelli con il bollino verde si giocano anche online con gli amici, con il codice della stanza.</p>
     </div>
@@ -673,6 +673,11 @@ Promise.all([fetch("giochi.json", {cache: "no-cache"}).then(r => r.json()), legg
       document.getElementById("altrisep").classList.remove("hidden");
     }
     try { localStorage.setItem("ludoteca-io", JSON.stringify({email: io.email, nome: io.nome || ""})); } catch (e) {}
+    // i giochi pubblicati sulla ludoteca privata si aprono sul loro sottodominio (accesso, statistiche, inviti)
+    if (Array.isArray(io.r2)) {
+      const dom = location.hostname.replace(/^www\./, "");
+      all.forEach(g => { const s = slugRepo(g.repo); if (io.r2.includes(s)) g.gioca = `https://${s}.${dom}/`; });
+    }
   }
   if (SOLO_CONV) all = all.filter(condiviso);
   tutti = all;
