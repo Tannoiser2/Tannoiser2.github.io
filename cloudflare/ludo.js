@@ -55,7 +55,7 @@ export async function ludo(req, env, url, h) {
     for (const o of inv.objects) {
       const m = o.customMetadata || {};
       if (ora - Number(m.t || 0) > INVITO_MS) { await G.delete(o.key); continue; }
-      inviti.push({k: o.key, tipo: m.tipo, da: m.da, daId: m.daId, gioco: m.g, msg: m.m || "", t: Number(m.t)});
+      inviti.push({k: o.key, tipo: m.tipo, da: m.da, daId: m.daId, gioco: m.g, msg: m.m || "", codice: m.c || "", url: m.u || "", t: Number(m.t)});
     }
     // le partite del calendario a cui sei iscritto che iniziano a breve
     const cal = await leggi(G, R_CAL, []);
@@ -73,8 +73,11 @@ export async function ludo(req, env, url, h) {
     if (!m || Date.now() - Number(m.t || 0) > ONLINE_MS) return json({ok: false, testo: "Non è più online."});
     if (!puo(profiloDa(m.e, amm, h), g)) return json({ok: false, testo: `${m.n} non ha accesso a questo gioco.`});
     const ora = Date.now();
+    // la stanza già aperta (codice e indirizzo per entrarci): l'invito porta dritto lì; solo indirizzi del dominio
+    let u = testo(corpo.url).slice(0, 300);
+    try { const x = new URL(u); if (x.protocol !== "https:" || !(x.hostname === h.dominio || x.hostname.endsWith("." + h.dominio))) u = ""; } catch (e) { u = ""; }
     await G.put(`_inviti/${a}/${ora}-${Math.random().toString(36).slice(2, 8)}`, "1",
-      {customMetadata: {tipo: "invito", da: io.nome, daId: id, g, m: testo(corpo.msg).slice(0, 140), t: String(ora)}});
+      {customMetadata: {tipo: "invito", da: io.nome, daId: id, g, m: testo(corpo.msg).slice(0, 140), c: testo(corpo.codice).slice(0, 40), u, t: String(ora)}});
     return json({ok: true, testo: `Invito mandato a ${m.n}.`});
   }
 

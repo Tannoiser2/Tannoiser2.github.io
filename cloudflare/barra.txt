@@ -42,6 +42,28 @@ box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 18px rgba(243,213,143,.25);padding:12p
     return fetch(p, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(d || {}), credentials: "same-origin"})
       .then(function (r) { if (r.status === 401 || r.status === 403) { fermo = true; throw new Error("no"); } return r.json(); });
   }
+  // la stanza online aperta in questo gioco: la imposta il gioco (window.LUDO_STANZA = {codice, url}),
+  // oppure si legge dal ponte dei giochi con i telefoni (FR.codice() e telefono.html?s=CODICE)
+  function stanza() {
+    try {
+      var s = window.LUDO_STANZA;
+      if (s && s.codice) return {codice: String(s.codice), url: s.url || ""};
+      if (window.FR && typeof window.FR.codice === "function") {
+        var c = window.FR.codice();
+        if (c) return {codice: String(c), url: location.href.replace(/[?#].*$/, "").replace(/[^\/]*$/, "") + "telefono.html?s=" + encodeURIComponent(c)};
+      }
+    } catch (e) {}
+    return null;
+  }
+  function testoWhatsapp(g, st) {
+    var t = "Ti va una partita a " + titolo(g) + "? ";
+    t += st && st.url ? "Entra nella mia stanza (codice " + st.codice + "): " + st.url : link(g);
+    t += "\nSe non sei ancora nella ludoteca, chiedi di entrare: https://" + dominio + "/richiesta";
+    return t;
+  }
+  function whatsapp(t) { window.open("https://wa.me/?text=" + encodeURIComponent(t), "_blank", "noopener"); }
+  window.LUDO = window.LUDO || {};
+  window.LUDO.stanza = function (codice, url) { window.LUDO_STANZA = codice ? {codice: codice, url: url || ""} : null; };
   function puo(p, s) { return p.giochi === "tutti" || (p.giochi || []).indexOf(s) >= 0; }
 
   var pill = el("div", {id: "ludo-pill", role: "button", tabindex: "0", title: "Chi è online nella ludoteca"}, "<i></i><span>In linea</span>");
@@ -68,7 +90,9 @@ box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 18px rgba(243,213,143,.25);padding:12p
       h += "<h4>Invita " + esc(p.nome) + "</h4>";
       h += gioco ? "<p class='vuoto'>A giocare a <b>" + esc(titolo(gioco)) + "</b></p>"
         : "<select id='ludo-g'>" + comuni.map(function (s) { return "<option value='" + esc(s) + "'>" + esc(titolo(s)) + "</option>"; }).join("") + "</select>";
-      h += "<input id='ludo-m' maxlength='140' placeholder='Messaggio (facoltativo): codice della stanza, ora...'>";
+      var stz = gioco ? stanza() : null;
+      if (stz) h += "<p class='vuoto'>Con l'invito entra dritto nella tua stanza <b>" + esc(stz.codice) + "</b>.</p>";
+      h += "<input id='ludo-m' maxlength='140' placeholder='Messaggio (facoltativo)'>";
       h += "<div class='riga'><button class='sec' data-a='indietro'>Indietro</button><button data-a='manda'>Manda l'invito</button></div>";
     } else {
       h += "<h4>In linea adesso</h4>";
@@ -77,6 +101,11 @@ box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 18px rgba(243,213,143,.25);padding:12p
         var ok = gioco ? puo(p, gioco) : true;
         return "<div class='p'><div><b>" + esc(p.nome) + "</b><span>" + esc(dove) + "</span></div><button data-inv='" + esc(p.id) + "'" + (ok ? "" : " disabled title='Non ha questo gioco'") + ">Invita</button></div>";
       }).join("") : "<p class='vuoto'>Per ora non c'è nessun altro. Puoi fissare una partita nel calendario.</p>";
+      if (gioco) {
+        var sz = stanza();
+        h += "<div class='riga' style='justify-content:flex-start;margin:2px 0 10px'><button data-a='wa'>Invita su WhatsApp</button></div>";
+        if (sz) h += "<p class='vuoto' style='margin-top:-6px'>Il messaggio porta nella tua stanza " + esc(sz.codice) + ".</p>";
+      }
       h += "<div class='riga' style='justify-content:space-between;align-items:center'><a href='https://" + dominio + "/calendario'>Calendario delle partite</a><button class='sec' data-a='chiudi'>Chiudi</button></div>";
     }
     if (msg) h += "<p class='msg'>" + esc(msg) + "</p>";
@@ -86,12 +115,14 @@ box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 18px rgba(243,213,143,.25);padding:12p
     var b = e.target.closest("button"); if (!b) return;
     if (b.dataset.inv) { invitoA = b.dataset.inv; return disegna(); }
     if (b.dataset.a === "chiudi") { aperto = false; return disegna(); }
+    if (b.dataset.a === "wa") { whatsapp(testoWhatsapp(gioco, stanza())); return; }
     if (b.dataset.a === "indietro") { invitoA = null; return disegna(); }
     if (b.dataset.a === "manda") {
       var g = gioco || (document.getElementById("ludo-g") || {}).value, m = (document.getElementById("ludo-m") || {}).value || "";
       if (!g) return;
       b.disabled = true;
-      posta("/_ludo/invita", {a: invitoA, gioco: g, msg: m}).then(function (r) { invitoA = null; disegna(r.testo); })
+      var sz2 = gioco ? stanza() : null;
+      posta("/_ludo/invita", {a: invitoA, gioco: g, msg: m, codice: sz2 ? sz2.codice : "", url: sz2 ? sz2.url : ""}).then(function (r) { invitoA = null; disegna(r.testo); })
         .catch(function () { invitoA = null; disegna("Invito non riuscito: riprova."); });
     }
   });
@@ -111,9 +142,9 @@ box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 18px rgba(243,213,143,.25);padding:12p
     (stato.inviti || []).forEach(function (iv) {
       var rispondi = function (si) { posta("/_ludo/rispondi", {k: iv.k, si: si}).catch(function () {}); };
       if (iv.tipo === "invito") {
-        toast(iv.k, "<p><b>" + esc(iv.da) + "</b> ti invita a giocare a <b>" + esc(titolo(iv.gioco)) + "</b></p>" + (iv.msg ? "<em>" + esc(iv.msg) + "</em>" : ""), [
+        toast(iv.k, "<p><b>" + esc(iv.da) + "</b> ti invita a giocare a <b>" + esc(titolo(iv.gioco)) + "</b>" + (iv.codice ? " nella stanza <b>" + esc(iv.codice) + "</b>" : "") + "</p>" + (iv.msg ? "<em>" + esc(iv.msg) + "</em>" : ""), [
           {testo: "Non ora", sec: 1, fa: function () { rispondi(false); }},
-          {testo: "Entra", fa: function () { posta("/_ludo/rispondi", {k: iv.k, si: true}).finally(function () { location.href = link(iv.gioco); }); }}]);
+          {testo: "Entra", fa: function () { posta("/_ludo/rispondi", {k: iv.k, si: true}).finally(function () { location.href = iv.url || link(iv.gioco); }); }}]);
       } else if (iv.tipo === "si") {
         toast(iv.k, "<p><b>" + esc(iv.da) + "</b> ha accettato: ti raggiunge in <b>" + esc(titolo(iv.gioco)) + "</b></p>", [
           {testo: "Va bene", sec: 1, fa: function () { rispondi(); }}].concat(gioco === iv.gioco ? [] : [{testo: "Apri il gioco", fa: function () { rispondi(); location.href = link(iv.gioco); }}]));

@@ -110,6 +110,9 @@ function pannello(evs) {
         : puo(ev.gioco) ? `<button class="pulsante picc" data-az="iscriviti" data-id="${ev.id}"${pieno ? " disabled" : ""}>Partecipo</button>` : `<a class="pulsante sec picc" href="/richiesta">Chiedi questo gioco</a>`}
         ${puo(ev.gioco) ? `<a class="pulsante sec picc" href="https://${esc(ev.gioco)}.${location.hostname.replace(/^www\./, "")}/">Apri il gioco</a>` : ""}
         <a class="pulsante sec picc" href="/_ludo/calendario.ics?id=${encodeURIComponent(ev.id)}">Aggiungi al mio calendario</a>
+        ${passato ? "" : `<a class="pulsante sec picc" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Partita a ${g.titolo}: ${new Date(ev.quando).toLocaleDateString("it-IT", {weekday: "long", day: "numeric", month: "long"})} alle ${ora(ev.quando)}. ${ev.iscritti.length} su ${ev.posti} posti presi${ev.note ? " (" + ev.note + ")" : ""}.
+Iscriviti qui: ${location.origin}/calendario
+Se non sei ancora nella ludoteca, chiedi di entrare: ${location.origin}/richiesta`)}">Condividi su WhatsApp</a>`}
         ${ev.puoiAnnullare && !passato ? `<button class="pulsante sec picc" data-az="cancella" data-id="${ev.id}">Annulla la partita</button>` : ""}</div></div>`;
   };
   const opzioni = Object.entries(GIOCHI).filter(([s]) => puo(s)).sort((a, b) => a[1].titolo.localeCompare(b[1].titolo, "it"))
