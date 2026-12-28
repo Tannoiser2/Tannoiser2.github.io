@@ -244,7 +244,7 @@ function nonAmmesso(gioco, dominio) {
 }
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const host = url.hostname.toLowerCase(), dominio = String(env.DOMINIO || "").toLowerCase();
     const apex = host === dominio || host === "www." + dominio;
@@ -272,6 +272,7 @@ export default {
         const ric = await leggiJSON(env, R_RICHIESTE, []);
         return json({n: ric.filter(r => r.stato === "attesa").length});
       }
+      if (url.pathname === "/richieste/statistiche") return json(await statistiche(env));
       if (url.pathname === "/richieste/dati") return json({richieste: await leggiJSON(env, R_RICHIESTE, []), ammessi: await leggiJSON(env, R_AMMESSI, {})});
       if (url.pathname === "/richieste/azione" && req.method === "POST") return azione(req, env);
       return sala("proprietario", "Richieste");
@@ -285,12 +286,57 @@ export default {
         const a = (await ammessi(env))[email];
         if (a && a.giochi !== "tutti" && !(a.giochi || []).includes(gioco)) return nonAmmesso(gioco, dominio);
       }
+      if (email && ctx && apertura(req, url)) ctx.waitUntil(registraUso(env, gioco, email).catch(() => {}));
       const lista = await giochi(env);
       if (lista[gioco]) return servi(req, env, gioco, url, lista[gioco].grandi || {});
     }
     return fetch(req); // la ludoteca, o un gioco pubblicato su Pages
   },
 };
+
+// ---- statistiche: chi apre quale gioco e quante volte ----
+// Ogni apertura della pagina di un gioco (la pagina, non i suoi file) è un piccolo oggetto in _uso/eventi/<mese>/,
+// con gioco ed email nei metadati. Riaperture dello stesso gioco entro mezz'ora contano una volta sola.
+function apertura(req, url) {
+  if (req.method !== "GET") return false;
+  const p = url.pathname;
+  if (!(p === "/" || p === "/index.html")) return false;
+  const dest = req.headers.get("sec-fetch-dest");
+  return !dest || dest === "document";
+}
+async function impronta(s) {
+  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
+  return [...new Uint8Array(b)].slice(0, 12).map(x => x.toString(16).padStart(2, "0")).join("");
+}
+async function registraUso(env, gioco, email) {
+  const ora = Date.now(), k = `_uso/ultimo/${gioco}/${await impronta(email)}`;
+  const u = await env.GIOCHI.head(k);
+  if (u && ora - u.uploaded.getTime() < 30 * 60 * 1000) return;
+  await env.GIOCHI.put(k, "1");
+  const d = new Date(ora).toISOString();
+  await env.GIOCHI.put(`_uso/eventi/${d.slice(0, 7)}/${ora}-${Math.random().toString(36).slice(2, 8)}`, "1",
+    {customMetadata: {g: gioco, e: email, d}});
+}
+async function statistiche(env) {
+  const giochi = {}, persone = {}, eventi = [];
+  let totale = 0, primo = null, cursor;
+  do {
+    const l = await env.GIOCHI.list({prefix: "_uso/eventi/", cursor, limit: 1000, include: ["customMetadata"]});
+    for (const o of l.objects) {
+      const m = o.customMetadata || {};
+      if (!m.g || !m.e) continue;
+      totale++; eventi.push([m.d, m.g, m.e]);
+      if (!primo || m.d < primo) primo = m.d;
+      const g = giochi[m.g] || (giochi[m.g] = {n: 0, persone: {}, ultimo: ""});
+      g.n++; g.persone[m.e] = (g.persone[m.e] || 0) + 1; if (m.d > g.ultimo) g.ultimo = m.d;
+      const p = persone[m.e] || (persone[m.e] = {n: 0, giochi: {}, ultimo: ""});
+      p.n++; p.giochi[m.g] = (p.giochi[m.g] || 0) + 1; if (m.d > p.ultimo) p.ultimo = m.d;
+    }
+    cursor = l.truncated ? l.cursor : undefined;
+  } while (cursor);
+  eventi.sort((a, b) => b[0].localeCompare(a[0]));
+  return {totale, dal: primo, giochi, persone, eventi: eventi.slice(0, 2000)};   // [data, gioco, email], dalla più recente
+}
 
 async function servi(req, env, gioco, url, grandi) {
   if (req.method !== "GET" && req.method !== "HEAD") return new Response("Metodo non ammesso", {status: 405});

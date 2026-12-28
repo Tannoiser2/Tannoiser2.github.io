@@ -85,6 +85,18 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:1
 .dors .luce.on{background:var(--ambra);box-shadow:0 0 8px var(--ambra)}.dors .luce.ok{background:var(--verde);box-shadow:0 0 8px var(--verde)}.dors .luce.no{background:var(--rosso);box-shadow:0 0 8px var(--rosso)}
 .dors.on .dorso{box-shadow:0 0 0 2px var(--ambra),0 0 12px rgba(255,181,61,.6)}.dors.ok .dorso{box-shadow:0 0 0 2px var(--verde),0 0 12px rgba(95,224,160,.55)}
 .filtroP{display:flex;flex-wrap:wrap;gap:6px}
+.schede{display:flex;gap:6px}.schede button{flex:1;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.28);border-radius:9px;padding:8px;cursor:pointer;font:700 13px Cinzel,serif;letter-spacing:.08em}
+.schede button[aria-pressed=true]{background:var(--ottone);color:#24160c;border-color:var(--ottone2)}
+.cifre{display:flex;gap:8px}.cifre div{flex:1;background:rgba(0,0,0,.25);border-radius:9px;padding:8px 10px;text-align:center}
+.cifre b{display:block;font:700 22px Cinzel,serif;color:#fff6df}.cifre span{font-size:12px;color:#b9d2c0}
+.barra-st{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer}
+.barra-st:hover{background:rgba(0,0,0,.25)}.barra-st.evid{box-shadow:0 0 0 2px var(--ottone2)}
+.barra-st b{font-weight:600;color:#fff6df;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.barra-st span{font-size:12.5px;color:#cfe3d4;white-space:nowrap}
+.barra-st i{grid-column:1/-1;display:block;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--ottone2),var(--ottone));box-shadow:0 0 6px rgba(243,213,143,.35)}
+.uso{margin:0;font-size:13.5px;color:#e6efe8}.uso b{color:#fff}
+.date{display:flex;flex-direction:column;gap:2px;font-size:12.5px}
+.date div{display:grid;grid-template-columns:9.5em minmax(0,1fr) minmax(0,1fr);gap:8px;padding:3px 8px;border-radius:6px;background:rgba(0,0,0,.18)}
+.date span{color:#b9d2c0;white-space:nowrap}.date b{font-weight:600;color:#fff6df;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.date em{font-style:normal;color:#cfe3d4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .filtroP button{flex:1 1 0;min-width:110px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.28);border-radius:9px;padding:8px 10px;cursor:pointer;font-weight:600;font-size:13.5px}
 .filtroP button i{font-style:normal;display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
 .filtroP .f-ok i{background:var(--verde)}.filtroP .f-ch i{background:var(--ambra)}.filtroP .f-da i{background:#8a7b66}
@@ -147,7 +159,7 @@ main{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(340px,1fr);gap:1
 .riga .tx{flex:1;min-width:0;display:flex;flex-direction:column}
 .riga .tx b{color:#fff6df;font-weight:600}.riga .tx span{color:#b9d2c0;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .riga .az{display:flex;gap:6px}.riga .az .pulsante{padding:6px 11px;font-size:13px}
-.carta{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1}
+.carta{display:flex;flex-direction:column;gap:10px;min-height:0;flex:1;overflow:auto;scrollbar-width:thin}
 .carta h2{margin:0}.carta .mess{margin:0;padding:10px 12px;border-left:3px solid var(--ottone);background:rgba(0,0,0,.22);border-radius:0 8px 8px 0;font-style:italic;color:#e6efe8}
 .carta .stato{font:700 12px Cinzel,serif;letter-spacing:.14em;text-transform:uppercase}
 .carta .stato.att{color:var(--ambra)}.carta .stato.amm{color:var(--verde)}.carta .stato.rif{color:#c9b89a}
@@ -208,6 +220,7 @@ let GIOCHI = [], attivo = null;
 // visitatore
 const scelti = new Set(); let concessi = null;               // concessi: null, "tutti" o Set, dopo «Controlla»
 // proprietario
+let STAT = {totale: 0, giochi: {}, persone: {}}, schedaP = "persone";
 let DATI = {richieste: [], ammessi: {}}, persona = null, selezione = new Set(), tutti = false, filtroP = "";
 let VISTA = "scaffale", DORSI = {};
 try { VISTA = localStorage.getItem("sala-vista") || "scaffale"; } catch (e) {}
@@ -270,7 +283,8 @@ function filtrati() {
   });
   const o = $("ordina").value, b = g => g.bgg || {};
   const cmp = {titolo: (a, c) => a.titolo.localeCompare(c.titolo, "it"), recenti: (a, c) => String(c.aggiunto).localeCompare(String(a.aggiunto)),
-    voto: (a, c) => (b(c).voto || 0) - (b(a).voto || 0), leggeri: (a, c) => (b(a).peso || 9) - (b(c).peso || 9), pesanti: (a, c) => (b(c).peso || 0) - (b(a).peso || 0)}[o];
+    voto: (a, c) => (b(c).voto || 0) - (b(a).voto || 0), leggeri: (a, c) => (b(a).peso || 9) - (b(c).peso || 9), pesanti: (a, c) => (b(c).peso || 0) - (b(a).peso || 0),
+    giocati: (a, c) => ((STAT.giochi[c.s] || {}).n || 0) - ((STAT.giochi[a.s] || {}).n || 0)}[o];
   return l.sort((a, c) => cmp(a, c) || a.titolo.localeCompare(c.titolo, "it"));
 }
 
@@ -365,6 +379,12 @@ $("griglia").addEventListener("click", e => {
   else { if (attivo !== t.dataset.s) apri(t.dataset.s); commuta(t.dataset.s); }
 });
 $("sch").addEventListener("click", e => {
+  const sc = e.target.closest("[data-scheda]");
+  if (sc) { schedaP = sc.dataset.scheda; disegnaScheda(); return; }
+  const gst = e.target.closest("[data-gst]");
+  if (gst) { attivo = attivo === gst.dataset.gst ? null : gst.dataset.gst; aggiornaTarghe(); disegnaScheda(); return; }
+  const est = e.target.closest("[data-email-st]");
+  if (est && (DATI.ammessi[est.dataset.emailSt] || DATI.richieste.some(r => r.email === est.dataset.emailSt))) { scegliPersona(est.dataset.emailSt); return; }
   const ts = e.target.closest("[data-az=tuttiSi],[data-az=tuttiNo]");
   if (ts) {                                              // tutti accesi o tutti spenti, poi si ritoccano uno per uno
     tutti = false; selezione = ts.dataset.az === "tuttiSi" ? new Set(GIOCHI.map(g => g.s)) : new Set();
@@ -432,7 +452,29 @@ function barraVisitatore(soloConta) {
 // ---------- proprietario: persone e azioni ----------
 function caricaDati() {
   return fetch("/richieste/dati", {cache: "no-store"}).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(d => { DATI = d; });
+    .then(d => { DATI = d; })
+    .then(() => fetch("/richieste/statistiche", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(s => { if (s) STAT = s; }).catch(() => {}));
+}
+const quando = d => d ? new Date(d).toLocaleString("it-IT", {day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"}) : "";
+const righeDate = l => l.length ? `<div class="date">${l.map(([d, g, e]) => `<div><span>${esc(quando(d))}</span><b>${esc(g)}</b><em>${esc(e)}</em></div>`).join("")}</div>` : "";
+const nomeDi = e => (DATI.ammessi[e] && DATI.ammessi[e].nome) || ((DATI.richieste.find(r => r.email === e) || {}).nome) || e;
+function pannelloStatistiche(box) {
+  const tab = `<div class="schede"><button type="button" data-scheda="persone" aria-pressed="false">Persone</button><button type="button" data-scheda="stat" aria-pressed="true">Statistiche</button></div>`;
+  if (!STAT.totale) { box.innerHTML = `<div class="carta">${tab}<p class="chi-ha">Ancora nessuna partita registrata. Da adesso ogni volta che qualcuno apre un gioco della ludoteca privata viene contato (le riaperture entro mezz'ora valgono una volta).</p></div>`; return; }
+  const gs = Object.entries(STAT.giochi).sort((a, b) => b[1].n - a[1].n), ps = Object.entries(STAT.persone).sort((a, b) => b[1].n - a[1].n);
+  const max = gs[0][1].n, maxp = ps[0][1].n, sel = attivo && STAT.giochi[attivo] ? attivo : null;
+  const titolo = s => (gioco(s) || {}).titolo || s;
+  const det = sel ? `<h3>${esc(titolo(sel))}: chi ci ha giocato</h3>${Object.entries(STAT.giochi[sel].persone).sort((a, b) => b[1] - a[1])
+      .map(([e, n]) => `<div class="barra-st"><b>${esc(nomeDi(e))}</b><span>${n} ${n === 1 ? "volta" : "volte"}</span><i style="width:${Math.max(3, n / STAT.giochi[sel].n * 100)}%"></i></div>`).join("")}
+      <h3>Le partite, con la data</h3>${righeDate((STAT.eventi || []).filter(x => x[1] === sel).slice(0, 60).map(([d, g, e]) => [d, nomeDi(e), ""]))}` : "";
+  box.innerHTML = `<div class="carta">${tab}
+    <div class="cifre"><div><b>${STAT.totale}</b><span>partite aperte</span></div><div><b>${gs.length}</b><span>giochi usati</span></div><div><b>${ps.length}</b><span>giocatori</span></div></div>
+    <p class="chi-ha">Dal ${data(STAT.dal)}. Tocca un gioco per vedere chi ci ha giocato; con «Ordina: Più giocati» anche lo scaffale va in ordine di partite.</p>
+    <div class="elenco">${det}
+      <h3>Giochi più usati</h3>${gs.slice(0, 25).map(([s, g]) => `<div class="barra-st${s === sel ? " evid" : ""}" data-gst="${esc(s)}"><b>${esc(titolo(s))}</b><span>${g.n} · ${Object.keys(g.persone).length} ${Object.keys(g.persone).length === 1 ? "persona" : "persone"}</span><i style="width:${Math.max(3, g.n / max * 100)}%"></i></div>`).join("")}
+      <h3>Ultime partite</h3>${righeDate((STAT.eventi || []).slice(0, 30).map(([d, g, e]) => [d, titolo(g), nomeDi(e)]))}
+      <h3>Chi gioca di più</h3>${ps.slice(0, 25).map(([e, p]) => `<div class="barra-st" data-email-st="${esc(e)}"><b>${esc(nomeDi(e))}</b><span>${p.n} · ${Object.keys(p.giochi).length} giochi</span><i style="width:${Math.max(3, p.n / maxp * 100)}%"></i></div>`).join("")}
+    </div></div>`;
 }
 function disegnaPersone() {
   const att = DATI.richieste.filter(r => r.stato === "attesa"), rif = DATI.richieste.filter(r => r.stato === "rifiutata");
@@ -444,11 +486,12 @@ function disegnaPersone() {
 function pannelloProprietario() {
   const box = $("sch"), p = personaDati();
   document.body.classList.toggle("aperta", !!p);
+  if (!p && schedaP === "stat") return pannelloStatistiche(box);
   if (!p) {
     const {att, amm, rif} = disegnaPersone(), sel = attivo ? gioco(attivo) : null;
     const riga = (cl, email, nome, info, chiesti, az) => `<div class="riga ${cl}${sel && chiesti.includes(sel.s) ? " evid" : ""}" data-email="${esc(email)}" role="button" tabindex="0">
       <i></i><span class="tx"><b>${esc(nome)}</b><span>${esc(email)} · ${esc(info)}</span></span>${az ? `<span class="az">${az}</span>` : ""}</div>`;
-    box.innerHTML = `<div class="carta"><h2>Persone</h2>
+    box.innerHTML = `<div class="carta"><div class="schede"><button type="button" data-scheda="persone" aria-pressed="true">Persone</button><button type="button" data-scheda="stat" aria-pressed="false">Statistiche</button></div>
       ${sel ? `<p class="chi-ha">${esc(sel.titolo)}: ${richiesteDi(sel.s).length ? "chiesto da chi ha il bordo acceso." : "nessuna richiesta in attesa."}</p>` : `<p class="chi-ha">Tocca una persona per aprire la sua scheda e scegliere i giochi sul muro.</p>`}
       <div class="elenco">
       <h3>In attesa (${att.length})</h3>${att.map(r => riga("att", r.email, r.nome, (r.ampliamento ? "già ammesso, chiede altri giochi il " : "chiesto il ") + data(r.quando) + " · " + ((r.giochi || []).length ? (r.giochi.length + ((r.giochi.length === 1) ? " gioco" : " giochi")) : "tutti i giochi"), r.giochi || [],
@@ -470,6 +513,10 @@ function pannelloProprietario() {
     <div class="bottoni"><button class="pulsante sec" data-az="lista">Tutte le persone</button></div>
     <span class="stato ${p.tipo}">${p.tipo === "att" && (p.gia || []).length ? "Già ammesso: chiede altri giochi" : {att: "Richiesta in attesa", amm: "Ammesso", rif: "Richiesta rifiutata"}[p.tipo]}</span>
     <h2>${esc(p.nome)}</h2><p class="sotto">${esc(p.email)} · ${esc(info)}</p>
+    ${(() => { const u = STAT.persone[p.email]; if (!u) return `<p class="uso">Non ha ancora aperto nessun gioco.</p>`;
+      const top = Object.entries(u.giochi).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([s, n]) => `${esc((gioco(s) || {}).titolo || s)} (${n})`).join(", ");
+      const ult = (STAT.eventi || []).filter(x => x[2] === p.email).slice(0, 4).map(([d, g]) => [d, (gioco(g) || {}).titolo || g, ""]);
+      return `<p class="uso">Ha aperto i giochi <b>${u.n}</b> ${u.n === 1 ? "volta" : "volte"}: ${top}.</p>${righeDate(ult)}`; })()}
     ${p.messaggio ? `<p class="mess">«${esc(p.messaggio)}»</p>` : ""}
     ${p.tipo !== "rif" ? `<p class="chi-ha">Tocca i giochi a sinistra per approvarli o togliere l'approvazione. I tre pulsanti mostrano solo gli approvati, solo i richiesti o quelli che non ha chiesto.</p>
       <div class="bottoni"><button type="button" class="pulsante sec" data-az="tuttiSi">Approva tutti</button><button type="button" class="pulsante sec" data-az="tuttiNo">Togli tutti</button>
@@ -533,6 +580,7 @@ if (MODO === "visitatore") {
   $("sotto").textContent = "Richieste di ingresso";
   $("dx").innerHTML = `<a href="/">Torna alla ludoteca</a>`;
   $("solo").options[1].textContent = "Solo con la targhetta accesa";
+  $("ordina").insertAdjacentHTML("beforeend", '<option value="giocati">Più giocati</option>');
   Promise.all([caricaGiochi(), caricaDati()]).then(() => {
     barraProprietario(""); disegnaMuro(); disegnaScheda();
   }).catch(() => { $("griglia").innerHTML = '<p class="niente">Questa pagina è solo per il proprietario della ludoteca.</p>'; barraProprietario(""); });
