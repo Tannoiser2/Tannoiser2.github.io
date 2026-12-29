@@ -35,6 +35,7 @@ a{color:inherit}
 header{padding:34px 0 20px;border-bottom:1px solid var(--line)}
 .head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
 .kicker{font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:600;margin:0 0 10px}
+h1.logo{margin:4px 0 0;line-height:0}h1.logo img{display:block;width:min(640px,100%);height:auto;filter:drop-shadow(0 6px 10px rgba(60,30,0,.18))}
 h1{font-family:Fraunces,Georgia,serif;font-weight:800;font-size:clamp(32px,5vw,52px);line-height:1.02;margin:0 0 10px;letter-spacing:-.01em}
 .lede{max-width:620px;color:var(--muted);font-size:16px;margin:0}
 .stats{display:flex;gap:26px;flex-wrap:wrap}
@@ -59,21 +60,22 @@ a:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,la
 /* vista a elenco con miniature */
 /* vista a elenco: solo i nomi in un bollino, su più colonne, con giocatori, durata, peso e voto */
 .lrow{display:none}
-body.list .grid{columns:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:6px 14px}
+body.list .grid{columns:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:7px 34px}
 body.list .grid .card{margin:0;background:none;border:0;box-shadow:none;border-radius:0;overflow:visible}
 body.list .card>*:not(.lrow){display:none!important}
 body.list .lrow{width:100%;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) 3.4em 4.6em 2.6em 2.6em;align-items:center;gap:6px;text-decoration:none;color:var(--ink);
-  font-size:13.5px;padding:3px 4px 3px 3px;border-radius:999px}
-body.list .lrow:hover .ln,body.list .lrow:focus-visible .ln{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-body.list .ln{display:flex;align-items:center;gap:7px;min-width:0;border:1px solid var(--line);background:var(--paper);border-radius:999px;padding:5px 12px;font-weight:600;transition:background .15s}
+  font-size:13.5px;padding:6px 14px 6px 10px;border-radius:999px;border:1px solid hsl(var(--gh) 35% 72%);background:hsl(var(--gh) 60% 93%);transition:transform .12s,box-shadow .12s}
+body.list .lrow[style*="--gh:-1"]{border-color:var(--line);background:var(--paper)}
+body.list .lrow:hover,body.list .lrow:focus-visible{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.12);border-color:hsl(var(--gh) 45% 45%)}
+body.list .ln{display:flex;align-items:center;gap:7px;min-width:0;font-weight:600}
 body.list .ln span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-body.list .ln i{flex:0 0 8px;height:8px;border-radius:50%;background:var(--line)}body.list .ln i.on{background:var(--online)}
-body.list .lrow>em{font-style:normal;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
+body.list .ln i{flex:0 0 8px;height:8px;border-radius:50%;background:rgba(0,0,0,.18)}body.list .ln i.on{background:var(--online)}
+body.list .lrow>em{font-style:normal;text-align:right;color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap;border-left:1px solid hsl(var(--gh) 30% 80%);padding-left:4px}
 body.list .lrow>em b{color:var(--ink);font-weight:600}
 .legenda{display:none}
-body.list .legenda{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));grid-template-rows:auto;grid-auto-rows:0;overflow:hidden;gap:0 14px;margin:0 0 4px}
-body.list .legenda div{display:grid;grid-template-columns:minmax(0,1fr) 3.4em 4.6em 2.6em 2.6em;gap:6px;padding:0 4px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
-body.list .legenda div span{text-align:right}body.list .legenda div span:first-child{text-align:left;padding-left:14px}
+body.list .legenda{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));grid-template-rows:auto;grid-auto-rows:0;overflow:hidden;gap:0 34px;margin:0 0 4px}
+body.list .legenda div{display:grid;grid-template-columns:minmax(0,1fr) 3.4em 4.6em 2.6em 2.6em;gap:6px;padding:0 15px 0 11px;font-size:10.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+body.list .legenda div span{text-align:right}body.list .legenda div span:first-child{text-align:left;padding-left:15px}
 /* il codice dei giochi lo vede solo il proprietario */
 body:not(.mio) .btn.code{display:none}
 /* calendario in evidenza nella testata (ludoteca privata) */
@@ -288,10 +290,9 @@ footer p{margin:0 0 6px;max-width:760px}
 <header>
   <div class="wrap head">
     <div>
-      <p class="kicker">Giochi da tavolo · versioni digitali<a class="richieste hidden" id="richieste" href="/richieste"></a></p>
+      <p class="kicker">Giochi da tavolo · versioni digitali</p>
       <p class="chisei hidden" id="chisei"><span id="chiemail"></span> · <a href="/richiesta" id="altrigiochi" class="hidden">Chiedi altri giochi</a><span id="altrisep" class="hidden"> · </span><a href="/cdn-cgi/access/logout">Esci</a></p>
-      <h1>La ludoteca digitale</h1>
-      <p class="lede">I giochi da tavolo che ho convertito in digitale. Si aprono nel browser, senza installare niente; quelli con il bollino verde si giocano anche online con gli amici, con il codice della stanza.</p>
+      <h1 class="logo"><img src="logo-ludoteca.webp" alt="Ludoteca Digitale" width="1400" height="349"></h1>
     </div>
     <div class="headdx">
       <a class="calbig hidden" id="calbig" href="/calendario" aria-label="Calendario delle partite">
@@ -301,6 +302,11 @@ footer p{margin:0 0 6px;max-width:760px}
           <circle cx="27.5" cy="37.5" r="2.2" fill="currentColor"/><circle cx="36.5" cy="46.5" r="2.2" fill="currentColor"/><circle cx="32" cy="42" r="2.2" fill="currentColor"/>
           <circle cx="13" cy="36" r="2.4" fill="currentColor" opacity=".35"/><circle cx="51" cy="36" r="2.4" fill="currentColor" opacity=".35"/><circle cx="13" cy="48" r="2.4" fill="currentColor" opacity=".35"/><circle cx="51" cy="48" r="2.4" fill="currentColor" opacity=".35"/></svg>
         <span><b>Calendario delle partite</b><small id="calnext">Fissa una partita e invita gli amici</small></span></a>
+      <a class="calbig hidden" id="richieste" href="/richieste" aria-label="Richieste di ingresso">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="14" width="54" height="38" rx="6" fill="#fff8e6" stroke="currentColor" stroke-width="3"/>
+          <path d="M7 17l25 19 25-19" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="32" cy="38" r="9" fill="#b3261e" stroke="#7a1712" stroke-width="2"/><path d="M28 38h8M32 34v8" stroke="#f3d58f" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <span><b>Richieste</b><small id="richn">Chi vuole entrare nella ludoteca</small></span></a>
       <div class="stats" id="stats"></div>
     </div>
   </div>
@@ -398,6 +404,8 @@ function facts(b){
   const by = (b.autori || []).length ? `<p class="by">${esc(b.autori.join(", "))}${b.anno ? " · " + b.anno : ""}</p>` : "";
   return `<p class="facts">${parts.join("")}</p>${by}`;
 }
+// una tinta per genere, sempre la stessa per lo stesso genere
+const tinta = gen => gen ? [...String(gen)].reduce((a, c) => (a * 37 + c.charCodeAt(0)) % 360, 11) : -1;
 const LEGENDA = "<div><span>Gioco</span><span>Gioc.</span><span>Minuti</span><span>Peso</span><span>Voto</span></div>";
 function riga(b){                                     // le colonne della vista a elenco
   b = b || {};
@@ -418,7 +426,7 @@ function card(g){
   el.innerHTML = `
     <a class="spine" href="${esc(g.gioca)}" data-repo="${esc(g.repo)}" title="${esc(g.titolo)}" aria-label="${esc(g.titolo)}"
        style="--w:${larg}px;--h:${alt}px;--hue:${h % 360};${g.img ? `--img:url('${esc(g.img)}');` : ""}">${g.online ? '<span class="gem"></span>' : ""}<span class="st">${esc(g.titolo)}</span></a>
-    <a class="lrow" href="${esc(g.gioca)}" aria-label="Gioca a ${esc(g.titolo)}"><span class="ln"><i class="${g.online ? "on" : ""}" title="${g.online ? "Online con gli amici" : "Su un dispositivo"}"></i><span>${esc(g.titolo)}</span></span>${riga(g.bgg)}</a>
+    <a class="lrow" href="${esc(g.gioca)}" aria-label="Gioca a ${esc(g.titolo)}" style="--gh:${tinta((g.generi || [])[0])}"><span class="ln"><i class="${g.online ? "on" : ""}" title="${g.online ? "Online con gli amici" : "Su un dispositivo"}"></i><span>${esc(g.titolo)}</span></span>${riga(g.bgg)}</a>
     <a class="wall-link" href="${esc(g.gioca)}" title="${esc(g.titolo)}" aria-label="Gioca a ${esc(g.titolo)}">${g.online ? '<span class="dot"></span>' : ''}<span class="cap">${esc(g.titolo)}</span></a>
     <div class="cover${g.img ? " nat" : ""}" data-t="${esc(g.titolo)}">
       ${g.img ? `<img src="${esc(g.img)}" alt="" loading="lazy"${g.w && g.h ? ` width="${g.w}" height="${g.h}"` : ""}>` : ""}
@@ -813,7 +821,7 @@ if (PRIVATA) {
   fetch("/richieste/conteggio", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(d => {
     if (!d || typeof d.n !== "number") return;
     const a = document.getElementById("richieste");
-    a.textContent = d.n ? `Richieste: ${d.n}` : "Richieste";
+    document.getElementById("richn").textContent = d.n ? `${d.n} in attesa di risposta` : "Nessuna in attesa";
     a.classList.toggle("zero", !d.n);
     a.classList.remove("hidden");
   }).catch(() => {});
