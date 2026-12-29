@@ -336,7 +336,7 @@ function disegnaScheda() {
   document.body.classList.toggle("aperta", !!g);
   if (!g) {
     box.innerHTML = MODO === "visitatore"
-      ? `<div class="vuota"><h2>Benvenuto</h2><p>La ludoteca digitale è privata. Tocca una copertina per vedere la scheda del gioco e accendi la targhetta dei giochi che vorresti provare.</p><p>Poi scrivi qui sotto nome ed email e invia la richiesta. Con «Controlla» vedi se è stata accettata.</p></div>`
+      ? `<div class="vuota"><h2>Benvenuto</h2><p>La ludoteca digitale è privata. Tocca una copertina per vedere la scheda del gioco e accendi la targhetta dei giochi che vorresti provare: fino a 10 per volta.</p><p>Poi scrivi qui sotto nome ed email e invia la richiesta. Con «Controlla» vedi se è stata accettata.</p></div>`
       : `<div class="vuota"><h2>Richieste di ingresso</h2><p>Scegli una persona qui sopra: le targhette accese sono i giochi che ha chiesto. Toccale per decidere cosa concedere, poi usa i pulsanti in basso.</p><p>Senza nessuna persona scelta, le targhette mostrano quante richieste in attesa ha ogni gioco.</p></div>`;
     return;
   }
@@ -362,6 +362,10 @@ function apri(s) { attivo = s; aggiornaTarghe(); disegnaScheda(); }
 function commuta(s) {
   if (MODO === "visitatore") {
     if (concessi === "tutti" || (concessi && concessi.has(s))) return;
+    if (!scelti.has(s) && scelti.size >= 10) {           // al massimo 10 giochi per richiesta
+      const m = $("msg"); if (m) { m.className = "msg err"; m.textContent = "Puoi chiedere al massimo 10 giochi per volta: spegnine uno per sceglierne un altro. Gli altri potrai chiederli dopo essere stato accettato."; }
+      return;
+    }
     scelti.has(s) ? scelti.delete(s) : scelti.add(s);
     barraVisitatore(true);
   } else {
@@ -408,7 +412,7 @@ addEventListener("keydown", e => {
 // ---------- visitatore: invia e controlla ----------
 const manda = d => fetch(location.pathname, {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify(d)}).then(r => r.json());
 function barraVisitatore(soloConta) {
-  if (soloConta) { const b = $("invia"); if (b) b.textContent = scelti.size ? `Invia la richiesta (${scelti.size} ${scelti.size === 1 ? "gioco" : "giochi"})` : "Invia la richiesta"; return; }
+  if (soloConta) { const b = $("invia"); if (b) { b.textContent = `Invia la richiesta (${scelti.size} di 10)`; b.disabled = !scelti.size; } return; }
   $("sotto").textContent = "Chiedi di entrare";
   $("dx").innerHTML = `Sei già ammesso? <a href="/">Entra nella ludoteca</a>`;
   $("barra").innerHTML = `
@@ -418,7 +422,7 @@ function barraVisitatore(soloConta) {
     <input class="nascosto" id="sito" tabindex="-1" autocomplete="off" aria-hidden="true">
     <button class="pulsante" id="invia" type="button">Invia la richiesta</button>
     <span class="esito"><button class="pulsante sec" id="controlla" type="button">Controlla se è accettata</button><span class="spia" id="spia" role="status">-</span></span>
-    <p class="msg" id="msg" role="status">Accendi le targhette dei giochi che ti interessano (facoltativo), poi scrivi nome ed email.</p>`;
+    <p class="msg" id="msg" role="status">Accendi la targhetta dei giochi che vuoi provare, fino a 10, poi scrivi nome ed email. Una volta accettato potrai chiederne altri.</p>`;
   barraVisitatore(true);
   try {                                                  // arrivando dalla ludoteca: email già nota, si controlla subito
     const io = JSON.parse(localStorage.getItem("ludoteca-io") || "null");

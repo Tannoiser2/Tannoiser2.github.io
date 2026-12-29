@@ -711,7 +711,8 @@ const slugRepo = r => String(r).toLowerCase().replace(/[^a-z0-9]/g, "-").replace
 const leggiIo = () => PRIVATA ? fetch("/_io", {cache: "no-store"}).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
 Promise.all([fetch("giochi.json", {cache: "no-cache"}).then(r => r.json()), leggiScelte(), leggiIo()]).then(([all, , io]) => {
   if (io && io.email) {
-    document.getElementById("chiemail").textContent = "Sei entrato come " + io.email;
+    document.getElementById("chiemail").textContent = "Sei entrato come " + io.email
+      + (io.scadenza ? ` · accesso valido fino al ${new Date(io.scadenza).toLocaleDateString("it-IT", {day: "numeric", month: "long", year: "numeric"})}, poi ti chiederà un nuovo codice via email` : "");
     if (io.proprietario) document.body.classList.add("mio");
     document.getElementById("calbig").classList.remove("hidden");
     fetch("/_ludo/calendario", {cache: "no-store"}).then(r => r.ok ? r.json() : null).then(d => {

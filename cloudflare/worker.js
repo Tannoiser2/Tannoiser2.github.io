@@ -20,6 +20,7 @@ const TIPI = {
 };
 import SALA from "./sala.html";
 import {ludo, conBarra} from "./ludo.js";   // pagina comune di /richiesta e /richieste (muro di copertine e scheda)
+const MAX_RICHIESTA = 10;
 const sala = (modo, titolo) => html(SALA.replaceAll("__MODO__", modo).replaceAll("__TITOLO__", titolo));
 const R_RICHIESTE = "_accessi/richieste.json", R_AMMESSI = "_accessi/ammessi.json";
 const NOME_APP = "Ludoteca", NOME_REGOLA = "Ammessi dalle richieste";
@@ -179,7 +180,10 @@ async function postRichiesta(req, env) {
   const nome = String(d.nome || "").trim().slice(0, 80);
   if (!nome) return json({ok: false, testo: "Scrivi il tuo nome."});
   if (liberi(env).includes(email) || (amm[email] && amm[email].giochi === "tutti")) return json({ok: true, testo: "Sei già ammesso a tutti i giochi: entra nella ludoteca con questa email."});
-  let giochiScelti = Array.isArray(d.giochi) ? d.giochi.map(String).filter(s => /^[a-z0-9-]{1,80}$/.test(s)).slice(0, 200) : [];
+  let giochiScelti = Array.isArray(d.giochi) ? [...new Set(d.giochi.map(String).filter(s => /^[a-z0-9-]{1,80}$/.test(s)))] : [];
+  // si chiedono da 1 a 10 giochi per volta; altri si chiedono dopo essere stati accettati
+  if (!giochiScelti.length) return json({ok: false, testo: "Accendi la targhetta dei giochi che vuoi provare (fino a 10)."});
+  if (giochiScelti.length > MAX_RICHIESTA) return json({ok: false, testo: `Puoi chiedere al massimo ${MAX_RICHIESTA} giochi per volta: gli altri potrai chiederli dopo.`});
   if (amm[email]) {                                     // già ammesso a qualche gioco: chiede di aggiungerne altri
     giochiScelti = giochiScelti.filter(s => !amm[email].giochi.includes(s));
     if (!giochiScelti.length) return json({ok: false, testo: "Accendi la targhetta dei giochi che vuoi aggiungere: quelli verdi li hai già."});
@@ -266,10 +270,13 @@ export default {
       const email = await emailVerificata(req, env).catch(() => null);
       if (!email) return json({email: null}, 401);
       const prop = email === proprietario(env);
+      let scadenza = null;                           // quando scade l'accesso (poi serve un nuovo codice via email)
+      try { const t = (req.headers.get("cf-access-jwt-assertion") || cookie(req, "CF_Authorization")).split(".")[1];
+            scadenza = JSON.parse(new TextDecoder().decode(b64url(t))).exp * 1000; } catch (e) {}
       const r2 = Object.keys(await giochi(env));     // i giochi pubblicati qui: la ludoteca li apre sul loro sottodominio
-      if (prop || liberi(env).includes(email)) return json({email, proprietario: prop, giochi: "tutti", r2});
+      if (prop || liberi(env).includes(email)) return json({email, proprietario: prop, giochi: "tutti", r2, scadenza});
       const a = (await ammessi(env))[email];
-      return json({email, proprietario: false, nome: a ? a.nome || "" : "", giochi: a ? a.giochi : [], r2});
+      return json({email, proprietario: false, nome: a ? a.nome || "" : "", giochi: a ? a.giochi : [], r2, scadenza});
     }
     if (apex && url.pathname.startsWith("/richieste")) {
       const email = await emailVerificata(req, env).catch(() => null);
