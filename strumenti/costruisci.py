@@ -180,6 +180,7 @@ def info_bgg(ids):
                 "autori": link("boardgamedesigner")[:3], "editori": link("boardgamepublisher")[:2],
                 "categorie": link("boardgamecategory"), "meccaniche": link("boardgamemechanic")[:6],
                 "voto": sv("average"), "peso": sv("averageweight"), "classifica": rank,
+                "immagine": (it.findtext("image") or "").strip(),
             }
         time.sleep(2)
     print(f"BGG: informazioni per {len(out)} giochi")
@@ -215,6 +216,7 @@ def main(out):
     for g in giochi:
         if g.get("bgg") and g["bgg"]["id"] in info:
             g["bgg"].update(info[g["bgg"]["id"]])
+    copertine_bgg(out, giochi)
     with open(os.path.join(out, "giochi.json"), "w", encoding="utf-8") as f:
         json.dump(giochi, f, ensure_ascii=False, indent=1)
     dorsi_dalle_copertine(out, giochi)
@@ -231,6 +233,38 @@ def main(out):
         with open(os.path.join(out, cartella, "index.html"), "w", encoding="utf-8") as f:
             f.write(pagina)
     print(f"{len(giochi)} giochi")
+
+
+def copertine_bgg(out, giochi):
+    """La copertina vera del gioco da BoardGameGeek, al posto di quella del repository (spesso una ricostruzione).
+    Vince sempre quella messa a mano in copertine/<repository>.webp."""
+    try:
+        from PIL import Image
+        import io, hashlib
+    except ImportError:
+        print("!! copertine BGG saltate: manca Pillow")
+        return
+    fatte = 0
+    for g in giochi:
+        url = (g.get("bgg") or {}).pop("immagine", "")
+        if not url or os.path.exists(os.path.join(QUI, "copertine", g["repo"] + ".webp")):
+            continue
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "ludoteca"})
+            with urllib.request.urlopen(req, timeout=40) as r:
+                im = Image.open(io.BytesIO(r.read())).convert("RGB")
+            im.thumbnail((900, 900))
+            buf = io.BytesIO(); im.save(buf, "WEBP", quality=85); dati = buf.getvalue()
+            nome = f"img/{g['repo']}.webp"
+            with open(os.path.join(out, nome), "wb") as f:
+                f.write(dati)
+            g["img"] = nome + "?v=" + hashlib.sha1(dati).hexdigest()[:10]
+            fatte += 1
+        except Exception as e:
+            print(f"!! copertina BGG di {g['repo']}: {e}")
+    for g in giochi:
+        (g.get("bgg") or {}).pop("immagine", None)
+    print(f"copertine da BGG: {fatte}")
 
 
 def dorsi_dalle_copertine(out, giochi):
