@@ -194,7 +194,7 @@ def main(out):
     BGG_ID.update(leggi_json("bgg.json"))
     if os.path.exists(out):
         shutil.rmtree(out)
-    shutil.copytree(QUI, out, ignore=shutil.ignore_patterns(".git", ".github", "strumenti", "copertine", "generi.json", "bgg.json", "cloudflare.json", os.path.basename(out)))
+    shutil.copytree(QUI, out, ignore=shutil.ignore_patterns(".git", ".github", "strumenti", "copertine", "generi.json", "bgg.json", "copertine_repo.json", "cloudflare.json", os.path.basename(out)))
     os.makedirs(os.path.join(out, "img"), exist_ok=True)
     giochi = []
     for r in repository():
@@ -245,9 +245,11 @@ def copertine_bgg(out, giochi):
         print("!! copertine BGG saltate: manca Pillow")
         return
     fatte = 0
+    # giochi per cui la copertina del repository va meglio di quella di BGG
+    tieni = set(leggi_json("copertine_repo.json") or [])
     for g in giochi:
         url = (g.get("bgg") or {}).pop("immagine", "")
-        if not url or os.path.exists(os.path.join(QUI, "copertine", g["repo"] + ".webp")):
+        if not url or g["repo"] in tieni or os.path.exists(os.path.join(QUI, "copertine", g["repo"] + ".webp")):
             continue
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "ludoteca"})
