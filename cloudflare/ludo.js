@@ -35,6 +35,7 @@ export async function ludo(req, env, url, h) {
   if (!io) return json({errore: "non sei ammesso"}, 403);
   const id = await impronta(h.email), G = env.GIOCHI;
   const corpo = req.method === "POST" ? await req.json().catch(() => ({})) : {};
+  const prop = h.email === h.proprietario;
 
   if (p === "/calendario" || p === "/calendario/") return new Response(CALENDARIO, {headers: {"content-type": "text/html; charset=utf-8", "cache-control": "no-store"}});
 
@@ -61,7 +62,9 @@ export async function ludo(req, env, url, h) {
     const cal = await leggi(G, R_CAL, []);
     const presto = cal.filter(ev => (ev.iscritti || []).some(x => x.e === h.email) && Math.abs(Date.parse(ev.quando) - ora) < 20 * 60 * 1000)
       .map(ev => ({id: ev.id, gioco: ev.g, titolo: ev.titolo, quando: ev.quando}));
-    return json({io: {id, nome: io.nome, giochi: io.giochi}, online, inviti, presto});
+    const ris = await G.list({prefix: `_risposte/${id}/`, include: ["customMetadata"], limit: 50});
+    const risposte = ris.objects.map(o => { const m = o.customMetadata || {}; return {k: o.key, gioco: m.g, da: m.da, testo: m.r, t: Number(m.t)}; });
+    return json({io: {id, nome: io.nome, giochi: io.giochi, proprietario: prop}, online, inviti, presto, risposte, proprietario: h.nomeProprietario || "Stefano"});
   }
 
   if (p === "/_ludo/invita" && req.method === "POST") {
@@ -93,6 +96,65 @@ export async function ludo(req, env, url, h) {
       await G.put(`_inviti/${m.daId}/${ora}-${Math.random().toString(36).slice(2, 8)}`, "1",
         {customMetadata: {tipo: corpo.si ? "si" : "no", da: io.nome, daId: id, g: m.g || "", m: "", t: String(ora)}});
     }
+    return json({ok: true});
+  }
+
+  // ---- pareri: recensioni, problemi e idee dei giocatori sui giochi ----
+  // _pareri/<ts>-<rand> = {g, e, n, voto, tipo, testo, t, stato: nuovo|letto|risolto, risposta, tr}
+  // la risposta del proprietario arriva a chi ha scritto come avviso nella barretta (_risposte/<id>/...)
+  if (p === "/_ludo/parere" && req.method === "POST") {
+    const g = testo(corpo.gioco).toLowerCase().replace(/[^a-z0-9-]/g, "").slice(0, 80);
+    const tipo = ["recensione", "problema", "idea"].includes(corpo.tipo) ? corpo.tipo : "recensione";
+    const voto = Math.max(0, Math.min(5, Math.round(Number(corpo.voto) || 0)));
+    const t = testo(corpo.testo).slice(0, 3000);
+    if (!g || (!t && !voto)) return json({ok: false, testo: "Scrivi qualcosa o dai un voto."}, 400);
+    if (!puo(io, g)) return json({ok: false, testo: "Non hai accesso a questo gioco."}, 403);
+    const ora = Date.now(), k = `_pareri/${ora}-${Math.random().toString(36).slice(2, 8)}`;
+    await G.put(k, JSON.stringify({g, e: h.email, n: io.nome, voto, tipo, testo: t, t: ora, stato: "nuovo", risposta: ""}),
+      {customMetadata: {g, e: h.email}});
+    return json({ok: true, testo: "Grazie! Il tuo messaggio è arrivato."});
+  }
+  if (p === "/_ludo/pareri" && req.method === "GET") {
+    const g = testo(url.searchParams.get("gioco")).toLowerCase();
+    const out = []; let cursor;
+    do {
+      const l = await G.list({prefix: "_pareri/", cursor, limit: 1000, include: ["customMetadata"]});
+      for (const o of l.objects) {
+        const m = o.customMetadata || {};
+        if (!prop && m.e !== h.email) continue;      // gli altri vedono solo i propri
+        if (g && m.g !== g) continue;
+        const v = await leggi(G, o.key, null);
+        if (v) out.push({k: o.key, ...v});
+      }
+      cursor = l.truncated ? l.cursor : undefined;
+    } while (cursor);
+    out.sort((a, b) => b.t - a.t);
+    if (!prop) out.forEach(x => { delete x.e; });
+    return json({pareri: out});
+  }
+  if (p === "/_ludo/pareri" && req.method === "POST") {
+    if (!prop) return json({ok: false}, 403);
+    const k = testo(corpo.k);
+    if (!/^_pareri\/[0-9a-z-]+$/.test(k)) return json({ok: false}, 400);
+    const v = await leggi(G, k, null);
+    if (!v) return json({ok: false, testo: "Messaggio non trovato."}, 404);
+    if (corpo.az === "cancella") { await G.delete(k); return json({ok: true}); }
+    if (corpo.az === "stato" && ["nuovo", "letto", "risolto"].includes(corpo.stato)) v.stato = corpo.stato;
+    if (corpo.az === "rispondi") {
+      v.risposta = testo(corpo.testo).slice(0, 2000); v.tr = Date.now();
+      if (v.stato === "nuovo") v.stato = "letto";
+      if (v.risposta) {
+        const dest = await impronta(v.e);
+        await G.put(`_risposte/${dest}/${v.tr}-${Math.random().toString(36).slice(2, 6)}`, "1",
+          {customMetadata: {g: v.g, da: io.nome, r: v.risposta.slice(0, 600), t: String(v.tr)}});
+      }
+    }
+    await G.put(k, JSON.stringify(v), {customMetadata: {g: v.g, e: v.e}});
+    return json({ok: true, parere: {k, ...v}});
+  }
+  if (p === "/_ludo/letta" && req.method === "POST") {
+    const k = testo(corpo.k);
+    if (k.startsWith(`_risposte/${id}/`)) await G.delete(k);
     return json({ok: true});
   }
 

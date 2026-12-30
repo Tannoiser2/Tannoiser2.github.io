@@ -6,12 +6,21 @@
   var dominio = parti.slice(-2).join(".");
   var gioco = (host === dominio || host === "www." + dominio) ? "" : parti[0];
   var giochi = {}, stato = null, aperto = false, invitoA = null, visti = {}, fermo = false;
+  var modo = "online", par = {voto: 0, tipo: "recensione", gioco: gioco, miei: null};
 
   var css = "\
-#ludo-pill{position:fixed;left:10px;bottom:10px;z-index:2147483000;font:600 13px/1 Inter,system-ui,sans-serif;color:#24160c;\
+#ludo-dock{position:fixed;left:10px;bottom:10px;z-index:2147483000;display:flex;gap:8px;align-items:center}\
+#ludo-pill,#ludo-par{font:600 13px/1 Inter,system-ui,sans-serif;color:#24160c;\
 background:linear-gradient(#f3d58f,#c99640);border:1px solid #f9e2a8;border-radius:999px;padding:7px 12px 7px 10px;cursor:pointer;\
 box-shadow:0 3px 10px rgba(0,0,0,.45);opacity:.9;display:flex;align-items:center;gap:7px;user-select:none}\
-#ludo-pill:hover{opacity:1}#ludo-pill i{width:9px;height:9px;border-radius:50%;background:#2f9a5f;box-shadow:0 0 6px #5fe0a0}\
+#ludo-pill:hover,#ludo-par:hover{opacity:1}#ludo-par svg{width:14px;height:14px}\
+#ludo-pan .stelle{display:flex;gap:4px;margin:2px 0 8px}#ludo-pan .stelle button{background:none;border:0;padding:2px;cursor:pointer}\
+#ludo-pan .stelle svg{width:26px;height:26px;fill:#4a3420;stroke:#c99640;stroke-width:1.2}#ludo-pan .stelle .on svg{fill:#f3d58f}\
+#ludo-pan .tipi{display:flex;gap:6px;margin-bottom:6px}#ludo-pan .tipi button{flex:1;padding:6px 4px;font-size:12px}\
+#ludo-pan .tipi button[aria-pressed=false]{background:#2a1a10;color:#f4ead6;border-color:#7a5a26}\
+#ludo-pan textarea{width:100%;box-sizing:border-box;min-height:110px;margin:4px 0 6px;padding:8px 9px;border-radius:8px;border:1px solid #7a5a26;background:#140c06;color:#f4ead6;font:14px/1.4 Inter,system-ui,sans-serif;resize:vertical}\
+#ludo-pan .mio{font-size:13px;padding:7px 8px;border-radius:8px;background:rgba(0,0,0,.25);margin-bottom:6px}\
+#ludo-pan .mio small{color:#c9b89a}#ludo-pan .mio .ris{margin-top:5px;padding-left:8px;border-left:2px solid #f3d58f;color:#fff6df}#ludo-pill i{width:9px;height:9px;border-radius:50%;background:#2f9a5f;box-shadow:0 0 6px #5fe0a0}\
 #ludo-pill.zero i{background:#8a7b66;box-shadow:none}\
 #ludo-pan{position:fixed;left:10px;bottom:48px;z-index:2147483000;width:min(330px,calc(100vw - 20px));max-height:min(70vh,520px);overflow:auto;\
 font:14px/1.4 Inter,system-ui,sans-serif;color:#f4ead6;background:linear-gradient(#3b2415,#24160c);border:1px solid #7a5a26;border-radius:12px;\
@@ -67,10 +76,53 @@ box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 18px rgba(243,213,143,.25);padding:12p
   function puo(p, s) { return p.giochi === "tutti" || (p.giochi || []).indexOf(s) >= 0; }
 
   var pill = el("div", {id: "ludo-pill", role: "button", tabindex: "0", title: "Chi è online nella ludoteca"}, "<i></i><span>In linea</span>");
+  var STELLA = "<svg viewBox='0 0 24 24'><path d='M12 2.6l2.9 6 6.6.8-4.9 4.6 1.3 6.5L12 17.3l-5.9 3.2 1.3-6.5-4.9-4.6 6.6-.8z'/></svg>";
+  var parBtn = el("div", {id: "ludo-par", role: "button", tabindex: "0", title: "Lascia una recensione o segnala cosa non va"},
+    "<svg viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2.2'><path d='M4 5h16v11H9l-5 4z'/></svg><span>Il tuo parere</span>");
+  var dock = el("div", {id: "ludo-dock"}); dock.appendChild(pill); dock.appendChild(parBtn);
   var pan = el("div", {id: "ludo-pan"}); pan.hidden = true;
   var toasts = el("div", {id: "ludo-toasts", "aria-live": "polite"});
-  function monta() { document.body.appendChild(pill); document.body.appendChild(pan); document.body.appendChild(toasts); }
-  pill.addEventListener("click", function () { aperto = !aperto; invitoA = null; disegna(); });
+  function monta() { document.body.appendChild(dock); document.body.appendChild(pan); document.body.appendChild(toasts); }
+  pill.addEventListener("click", function () { aperto = !(aperto && modo === "online"); modo = "online"; invitoA = null; disegna(); });
+  parBtn.addEventListener("click", function () {
+    aperto = !(aperto && modo === "parere"); modo = "parere"; invitoA = null; disegna();
+    if (aperto) caricaMiei();
+  });
+  parBtn.addEventListener("keydown", function (e) { if (e.key === "Enter") parBtn.click(); });
+  function caricaMiei() {
+    var g = par.gioco; par.miei = null;
+    if (!g) return;
+    fetch("/_ludo/pareri?gioco=" + encodeURIComponent(g), {credentials: "same-origin"}).then(function (r) { return r.json(); })
+      .then(function (d) { if (par.gioco === g) { par.miei = d.pareri || []; if (aperto && modo === "parere") disegna(); } }).catch(function () {});
+  }
+  function disegnaParere(msg) {
+    var h = "<h4>Il tuo parere</h4>";
+    if (gioco) h += "<p class='vuoto'>Su <b>" + esc(titolo(gioco)) + "</b>. Lo legge solo " + esc(stato.proprietario || "il proprietario") + ".</p>";
+    else {
+      var miei = Object.keys(giochi).filter(function (s) { return puo(stato.io, s); }).sort(function (a, b) { return titolo(a).localeCompare(titolo(b), "it"); });
+      h += "<select id='ludo-pg'><option value=''>Scegli il gioco</option>" + miei.map(function (s) { return "<option value='" + esc(s) + "'" + (s === par.gioco ? " selected" : "") + ">" + esc(titolo(s)) + "</option>"; }).join("") + "</select>";
+    }
+    var tipi = [["recensione", "Recensione"], ["problema", "Cosa non va"], ["idea", "Un'idea"]];
+    h += "<div class='tipi'>" + tipi.map(function (t) { return "<button data-tipo='" + t[0] + "' aria-pressed='" + (par.tipo === t[0]) + "'>" + t[1] + "</button>"; }).join("") + "</div>";
+    if (par.tipo === "recensione") {
+      h += "<div class='stelle' aria-label='Voto'>";
+      for (var i = 1; i <= 5; i++) h += "<button data-voto='" + i + "' class='" + (i <= par.voto ? "on" : "") + "' title='" + i + " su 5'>" + STELLA + "</button>";
+      h += "</div>";
+    }
+    var ph = {recensione: "Che ne pensi del gioco?", problema: "Cosa non funziona? Dove succede, cosa stavi facendo, che dispositivo usi...", idea: "Cosa miglioreresti?"}[par.tipo];
+    h += "<textarea id='ludo-pt' maxlength='3000' placeholder='" + esc(ph) + "'></textarea>";
+    h += "<div class='riga'><button class='sec' data-a='chiudi'>Chiudi</button><button data-a='invia'>Invia</button></div>";
+    if (msg) h += "<p class='msg'>" + esc(msg) + "</p>";
+    if (par.miei && par.miei.length) {
+      h += "<h4 style='margin-top:12px'>I tuoi messaggi</h4>" + par.miei.slice(0, 8).map(function (m) {
+        var d = new Date(m.t).toLocaleDateString("it-IT", {day: "numeric", month: "short"});
+        var cosa = {recensione: "Recensione" + (m.voto ? " " + m.voto + "/5" : ""), problema: "Cosa non va", idea: "Idea"}[m.tipo] || "";
+        var st = m.stato === "risolto" ? " · risolto" : m.stato === "letto" ? " · letto" : "";
+        return "<div class='mio'><small>" + esc(d + " · " + cosa + st) + "</small><div>" + esc(m.testo) + "</div>" + (m.risposta ? "<div class='ris'>" + esc(m.risposta) + "</div>" : "") + "</div>";
+      }).join("");
+    }
+    return h;
+  }
   pill.addEventListener("keydown", function (e) { if (e.key === "Enter") pill.click(); });
 
   function disegnaPill() {
@@ -81,6 +133,12 @@ box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 18px rgba(243,213,143,.25);padding:12p
   function disegna(msg) {
     disegnaPill();
     pan.hidden = !aperto; if (!aperto || !stato) return;
+    if (modo === "parere") {
+      var vecchio = document.getElementById("ludo-pt"), bozza = vecchio ? vecchio.value : "";
+      pan.innerHTML = disegnaParere(msg);
+      var ta = document.getElementById("ludo-pt"); if (ta && bozza) ta.value = bozza;
+      return;
+    }
     var h = "";
     if (invitoA) {
       var p = stato.online.filter(function (x) { return x.id === invitoA; })[0];
@@ -111,8 +169,24 @@ box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 18px rgba(243,213,143,.25);padding:12p
     if (msg) h += "<p class='msg'>" + esc(msg) + "</p>";
     pan.innerHTML = h;
   }
+  pan.addEventListener("change", function (e) {
+    if (e.target.id === "ludo-pg") { par.gioco = e.target.value; caricaMiei(); }
+  });
   pan.addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.tipo) { par.tipo = b.dataset.tipo; return disegna(); }
+    if (b.dataset.voto) { par.voto = +b.dataset.voto === par.voto ? 0 : +b.dataset.voto; return disegna(); }
+    if (b.dataset.a === "invia") {
+      var tx = (document.getElementById("ludo-pt") || {}).value || "", g2 = gioco || par.gioco;
+      if (!g2) return disegna("Scegli prima il gioco.");
+      if (!tx.trim() && !(par.tipo === "recensione" && par.voto)) return disegna("Scrivi qualcosa" + (par.tipo === "recensione" ? " o dai un voto." : "."));
+      b.disabled = true;
+      posta("/_ludo/parere", {gioco: g2, tipo: par.tipo, voto: par.tipo === "recensione" ? par.voto : 0, testo: tx}).then(function (r) {
+        if (r.ok) { var t = document.getElementById("ludo-pt"); if (t) t.value = ""; par.voto = 0; caricaMiei(); }
+        disegna(r.testo);
+      }).catch(function () { b.disabled = false; disegna("Invio non riuscito: riprova."); });
+      return;
+    }
     if (b.dataset.inv) { invitoA = b.dataset.inv; return disegna(); }
     if (b.dataset.a === "chiudi") { aperto = false; return disegna(); }
     if (b.dataset.a === "wa") { whatsapp(testoWhatsapp(gioco, stanza())); return; }
@@ -151,6 +225,10 @@ box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 18px rgba(243,213,143,.25);padding:12p
       } else {
         toast(iv.k, "<p><b>" + esc(iv.da) + "</b> ora non può giocare a <b>" + esc(titolo(iv.gioco)) + "</b></p>", [{testo: "Va bene", sec: 1, fa: function () { rispondi(); }}]);
       }
+    });
+    (stato.risposte || []).forEach(function (r) {
+      toast(r.k, "<p><b>" + esc(r.da) + "</b> ha risposto al tuo messaggio su <b>" + esc(titolo(r.gioco)) + "</b></p><em>" + esc(r.testo) + "</em>", [
+        {testo: "Grazie", fa: function () { posta("/_ludo/letta", {k: r.k}).catch(function () {}); }}]);
     });
     (stato.presto || []).forEach(function (ev) {
       var k = "cal-" + ev.id; try { if (sessionStorage.getItem(k)) return; } catch (e) {}
