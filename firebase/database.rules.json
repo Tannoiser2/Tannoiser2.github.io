@@ -1586,6 +1586,119 @@
     },
 
     // ============================================================================
+    // ANCIENT KNOWLEDGE  (repository Ancien-Knowledge)
+    // radice: ancientknowledge
+    // stanze con parte pubblica (game) e parte privata per giocatore (priv/<uid>, la legge solo quel telefono);
+    // il tavolo (host) è l'unico che scrive lo stato, i telefoni mandano le scelte in acts; salvataggi/<uid>
+    // ============================================================================
+    "ancientknowledge": {
+      "rooms": {
+        "$c": {
+          ".write": "auth != null && data.child('host').val() === auth.uid && !newData.exists()",
+          ".validate": "$c.length === 4",
+          "host": {
+            ".read": "auth != null",
+            ".write": "auth != null && (!data.exists() || data.val() === auth.uid) && (!newData.exists() || newData.val() === auth.uid)"
+          },
+          "created": {
+            ".read": "auth != null",
+            ".write": "auth != null && root.child('ancientknowledge/rooms/' + $c + '/host').val() === auth.uid",
+            ".validate": "newData.isNumber()"
+          },
+          "status": {
+            ".read": "auth != null",
+            ".write": "auth != null && root.child('ancientknowledge/rooms/' + $c + '/host').val() === auth.uid",
+            ".validate": "newData.isString() && newData.val().length <= 20"
+          },
+          "game": {
+            ".read": "auth != null",
+            ".write": "auth != null && root.child('ancientknowledge/rooms/' + $c + '/host').val() === auth.uid",
+            "n": {
+              ".validate": "newData.isNumber()"
+            },
+            "t": {
+              "$i": {
+                ".validate": "newData.isString() && newData.val().length <= 20000"
+              }
+            },
+            "$altro": {
+              ".validate": false
+            }
+          },
+          "labels": {
+            ".read": "auth != null && root.child('ancientknowledge/rooms/' + $c + '/host').val() === auth.uid",
+            ".write": "auth != null && root.child('ancientknowledge/rooms/' + $c + '/host').val() === auth.uid"
+          },
+          "priv": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && root.child('ancientknowledge/rooms/' + $c + '/host').val() === auth.uid",
+              "n": {
+                ".validate": "newData.isNumber()"
+              },
+              "t": {
+                "$i": {
+                  ".validate": "newData.isString() && newData.val().length <= 20000"
+                }
+              },
+              "$altro": {
+                ".validate": false
+              }
+            }
+          },
+          "seats": {
+            ".read": "auth != null && root.child('ancientknowledge/rooms/' + $c + '/host').val() === auth.uid",
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && (auth.uid === $uid || root.child('ancientknowledge/rooms/' + $c + '/host').val() === auth.uid) && root.child('ancientknowledge/rooms/' + $c + '/host').exists()",
+              ".validate": "!newData.exists() || (newData.child('uid').val() === $uid && newData.child('name').isString() && newData.child('name').val().length <= 20)",
+              "uid": {
+                ".validate": true
+              },
+              "name": {
+                ".validate": true
+              },
+              "posto": {
+                ".validate": "newData.isNumber() && newData.val() >= -1 && newData.val() <= 3"
+              },
+              "$altro": {
+                ".validate": false
+              }
+            }
+          },
+          "acts": {
+            ".read": "auth != null && root.child('ancientknowledge/rooms/' + $c + '/host').val() === auth.uid",
+            "$k": {
+              ".write": "auth != null && ((!data.exists() && newData.child('s').val() === auth.uid && root.child('ancientknowledge/rooms/' + $c + '/seats/' + auth.uid).exists()) || (!newData.exists() && root.child('ancientknowledge/rooms/' + $c + '/host').val() === auth.uid))",
+              ".validate": "!newData.exists() || (newData.child('v').isString() && newData.child('v').val().length <= 4000)",
+              "s": {
+                ".validate": true
+              },
+              "k": {
+                ".validate": true
+              },
+              "v": {
+                ".validate": true
+              },
+              "$altro": {
+                ".validate": false
+              }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "salvataggi": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid"
+        }
+      }
+    },
+
+    // ============================================================================
     // REGOLA COMUNE PER TUTTI GLI ALTRI GIOCHI
     // stanze (seats+acts con o senza k, members+log, turns/plans), salvataggi/<uid>, campagne/<codice>, partite/<codice>. Oggi la usano: Awful Green Things, Cascadia, Clash of Cultures, Colosseum, Delta-V, El Grande, Freedom in the Galaxy, Ghouls, Intent to Kill, Principi di Firenze, Rebellion, Seven Kingdoms, Tindaya, Titans, Triplanetary, Village, WunderWaffen, L'Ultimo Brindisi (radice delitto, segreti dei telefoni in labels)...
     // radice: $game
