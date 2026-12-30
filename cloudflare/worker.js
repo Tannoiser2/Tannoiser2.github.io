@@ -302,7 +302,7 @@ export default {
         const a = (await ammessi(env))[email];
         if (a && a.giochi !== "tutti" && !(a.giochi || []).includes(gioco)) return nonAmmesso(gioco, dominio);
       }
-      if (email && ctx && apertura(req, url)) ctx.waitUntil(registraUso(env, gioco, email).catch(() => {}));
+      if (email && email !== proprietario(env) && ctx && apertura(req, url)) ctx.waitUntil(registraUso(env, gioco, email).catch(() => {}));
       const lista = await giochi(env);
       if (lista[gioco]) return conBarra(await servi(req, env, gioco, url, lista[gioco].grandi || {}), req);
       return conBarra(await fetch(req), req);        // un gioco pubblicato su Pages
@@ -338,11 +338,12 @@ async function registraUso(env, gioco, email) {
 async function statistiche(env) {
   const giochi = {}, persone = {}, eventi = [];
   let totale = 0, primo = null, cursor;
+  const io = proprietario(env);   // le aperture del proprietario non contano
   do {
     const l = await env.GIOCHI.list({prefix: "_uso/eventi/", cursor, limit: 1000, include: ["customMetadata"]});
     for (const o of l.objects) {
       const m = o.customMetadata || {};
-      if (!m.g || !m.e) continue;
+      if (!m.g || !m.e || m.e.toLowerCase() === io) continue;
       totale++; eventi.push([m.d, m.g, m.e]);
       if (!primo || m.d < primo) primo = m.d;
       const g = giochi[m.g] || (giochi[m.g] = {n: 0, persone: {}, ultimo: ""});
