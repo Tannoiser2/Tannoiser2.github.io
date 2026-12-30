@@ -194,7 +194,7 @@ def main(out):
     BGG_ID.update(leggi_json("bgg.json"))
     if os.path.exists(out):
         shutil.rmtree(out)
-    shutil.copytree(QUI, out, ignore=shutil.ignore_patterns(".git", ".github", "strumenti", "copertine", "generi.json", "bgg.json", "copertine_repo.json", "cloudflare.json", os.path.basename(out)))
+    shutil.copytree(QUI, out, ignore=shutil.ignore_patterns(".git", ".github", "strumenti", "copertine", "generi.json", "bgg.json", "copertine_repo.json", "smartphone.json", "cloudflare.json", os.path.basename(out)))
     os.makedirs(os.path.join(out, "img"), exist_ok=True)
     giochi = []
     for r in repository():
@@ -217,6 +217,10 @@ def main(out):
         if g.get("bgg") and g["bgg"]["id"] in info:
             g["bgg"].update(info[g["bgg"]["id"]])
     copertine_bgg(out, giochi)
+    tel = leggi_json("smartphone.json") or {}
+    for g in giochi:
+        if isinstance(tel.get(g["repo"]), bool):
+            g["smartphone"] = tel[g["repo"]]
     with open(os.path.join(out, "giochi.json"), "w", encoding="utf-8") as f:
         json.dump(giochi, f, ensure_ascii=False, indent=1)
     dorsi_dalle_copertine(out, giochi)
