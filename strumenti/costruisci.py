@@ -286,6 +286,7 @@ def dorsi_dalle_copertine(out, giochi):
     hanno = {d.get("repo") for d in indice if d.get("repo")}
     os.makedirs(os.path.join(out, "dorsi", "auto"), exist_ok=True)
     fatti = 0
+    ritagli = json.load(open(os.path.join(QUI, "dorsi", "ritagli.json"), encoding="utf-8")) if os.path.exists(os.path.join(QUI, "dorsi", "ritagli.json")) else {}
     for g in giochi:
         if g["repo"] in hanno or not g.get("img"):
             continue
@@ -295,7 +296,7 @@ def dorsi_dalle_copertine(out, giochi):
             a = 0.20 if peso < 1.3 else 0.24 if peso < 1.7 else 0.30
             s = round(min(0.11, max(0.045, 0.04 + 0.014 * peso)), 3)
             p = a
-            im = dorso(os.path.join(out, g["img"].split("?")[0]), a, s, g["titolo"])
+            im = dorso(os.path.join(out, g["img"].split("?")[0]), a, s, g["titolo"], ritagli.get(g["repo"]))
             nome = f"auto/{g['repo']}.webp"
             im.save(os.path.join(out, "dorsi", nome), quality=82)
             c = im.resize((1, 1)).getpixel((0, 0))

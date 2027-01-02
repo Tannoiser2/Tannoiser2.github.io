@@ -1,0 +1,102 @@
+{
+ "_nota": "Riquadro del titolo sulla copertina per i dorsi automatici che il ritaglio da solo sbaglia: box = [sinistra, alto, destra, basso] in frazioni della copertina; scritta = true per scrivere il titolo quando la copertina non lo ha.",
+ "Advanced-Civilization": {
+  "box": [
+   0.04,
+   0.02,
+   0.96,
+   0.16
+  ]
+ },
+ "Seven-Kingdom": {
+  "scritta": true
+ },
+ "Ancien-Knowledge": {
+  "box": [
+   0.18,
+   0.42,
+   0.84,
+   0.76
+  ]
+ },
+ "Combat-Master": {
+  "box": [
+   0.06,
+   0.03,
+   0.96,
+   0.2
+  ]
+ },
+ "Combat": {
+  "box": [
+   0.0,
+   0.02,
+   0.98,
+   0.3
+  ]
+ },
+ "Mage-Knight": {
+  "box": [
+   0.2,
+   0.6,
+   0.99,
+   0.73
+  ]
+ },
+ "Ghouls": {
+  "box": [
+   0.0,
+   0.0,
+   1.0,
+   0.16
+  ]
+ },
+ "Iliad": {
+  "box": [
+   0.08,
+   0.03,
+   0.78,
+   0.3
+  ]
+ },
+ "Cthulhu": {
+  "box": [
+   0.0,
+   0.05,
+   1.0,
+   0.22
+  ]
+ },
+ "Barbarian-Kings": {
+  "box": [
+   0.02,
+   0.16,
+   0.62,
+   0.37
+  ]
+ },
+ "FormulaD": {
+  "box": [
+   0.04,
+   0.04,
+   0.99,
+   0.42
+  ]
+ },
+ "Clank": {
+  "box": [
+   0.08,
+   0.0,
+   0.92,
+   0.14
+  ]
+ },
+ "Bang": {
+  "box": [
+   0.12,
+   0.0,
+   0.9,
+   0.16
+  ]
+ }
+}

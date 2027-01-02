@@ -161,10 +161,31 @@ def colore_fondo(im):
     c = vals[cnt.argmax()].astype(float) * 0.8
     return tuple(int(x) for x in c)
 
-def dorso(cop_path, a=0.30, s=0.07, titolo=""):
+def scritta(titolo, fondo=(40, 32, 26), colore=(243, 213, 143)):
+    """Il titolo scritto a mano libera, per le copertine senza titolo."""
+    from PIL import ImageDraw, ImageFont
+    f = None
+    for nome in ("/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf", "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"):
+        try: f = ImageFont.truetype(nome, 120); break
+        except OSError: pass
+    f = f or ImageFont.load_default()
+    x0, y0, x1, y1 = ImageDraw.Draw(Image.new("RGB", (1, 1))).textbbox((0, 0), titolo.upper(), font=f)
+    im = Image.new("RGB", (x1 - x0 + 80, y1 - y0 + 60), fondo)
+    ImageDraw.Draw(im).text((40 - x0, 30 - y0), titolo.upper(), font=f, fill=colore)
+    return im
+
+def dorso(cop_path, a=0.30, s=0.07, titolo="", ritaglio=None):
+    """ritaglio (facoltativo, da dorsi/ritagli.json): {"box": [x0, y0, x1, y1]} in frazioni della copertina
+    per il riquadro del titolo, oppure {"scritta": true} per scrivere il titolo quando la copertina non lo ha."""
     im = Image.open(cop_path).convert("RGB")
     W = max(24, round(H_DORSO * s / a))
-    banda = (trova_titolo_ocr(im, titolo) if titolo else None) or banda_titolo(im)
+    if ritaglio and ritaglio.get("box"):
+        x0, y0, x1, y1 = ritaglio["box"]
+        banda = im.crop((int(x0 * im.width), int(y0 * im.height), int(x1 * im.width), int(y1 * im.height)))
+    elif ritaglio and ritaglio.get("scritta"):
+        banda = scritta(titolo, colore_fondo(im))
+    else:
+        banda = (trova_titolo_ocr(im, titolo) if titolo else None) or banda_titolo(im)
     b = np.asarray(banda.resize((48, 48)))
     bordo = np.concatenate([b[0], b[-1], b[:, 0], b[:, -1]])
     fondo = tuple(int(x) for x in np.median(bordo, axis=0))   # il fondo del titolo, così la striscia non si stacca
