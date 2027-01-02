@@ -1,0 +1,686 @@
+{
+ "Giochi-di-Natale": {
+  "titolo": "Giochi di Natale",
+  "bgg": null
+ },
+ "FlammeRouge": {
+  "titolo": "Ultimo chilometro",
+  "bgg": 199478
+ },
+ "HEAT": {
+  "titolo": "HEAT",
+  "bgg": null
+ },
+ "FormulaD": {
+  "titolo": "Formula D",
+  "bgg": 37904
+ },
+ "Ghost-Stories": {
+  "titolo": "Ghost Stories",
+  "bgg": 37046
+ },
+ "Circus-Maximus": {
+  "titolo": "Circus Maximus",
+  "bgg": 244
+ },
+ "Sky-Team": {
+  "titolo": "Sky Team",
+  "bgg": 373106
+ },
+ "Thunder-Road": {
+  "titolo": "Thunder Road: Vendetta",
+  "bgg": 342070
+ },
+ "Jamaica": {
+  "titolo": "Jamaica",
+  "bgg": 28023
+ },
+ "Survive-Island": {
+  "titolo": "Survive the Island",
+  "bgg": 425428
+ },
+ "SnowTails": {
+  "titolo": "Snow Tails",
+  "bgg": 38054
+ },
+ "Ion-Tails": {
+  "titolo": "Ion Tails",
+  "bgg": null
+ },
+ "Status": {
+  "titolo": "STATUS",
+  "bgg": 467450
+ },
+ "Terrorscape": {
+  "titolo": "Terrorscape",
+  "bgg": 371433
+ },
+ "Blood-Master": {
+  "titolo": "Blood Master",
+  "bgg": 12760
+ },
+ "Endeavor": {
+  "titolo": "Endeavor: Age of Sail",
+  "bgg": 233398
+ },
+ "Combat-Master": {
+  "titolo": "Arcana",
+  "bgg": null
+ },
+ "Clank": {
+  "titolo": "Clank!",
+  "bgg": 201808
+ },
+ "Blue-Max": {
+  "titolo": "Blue Max",
+  "bgg": 508
+ },
+ "Battlestar-Galactica": {
+  "titolo": "Battlestar Galactica",
+  "bgg": null
+ },
+ "Endeavor-Deep-Sea": {
+  "titolo": "Endeavor: Deep Sea",
+  "bgg": 367966
+ },
+ "Black-Orchestra": {
+  "titolo": "Black Orchestra",
+  "bgg": 156858
+ },
+ "Principi-del-Rinascimento": {
+  "titolo": "Principi del Rinascimento",
+  "bgg": 8045
+ },
+ "Cuba-Libre-GMT": {
+  "titolo": "Cuba Libre",
+  "bgg": 111799
+ },
+ "British-Way": {
+  "titolo": "The British Way",
+  "bgg": 342921
+ },
+ "Vijayanagara": {
+  "titolo": "Vijayanagara",
+  "bgg": 334363
+ },
+ "All-Bridge-Burning": {
+  "titolo": "All Bridges Burning",
+  "bgg": 242520
+ },
+ "Robin-Hood": {
+  "titolo": "Un'Impresa di Robin Hood",
+  "bgg": 338376
+ },
+ "Red-Dust-Rebellion-GMT": {
+  "titolo": "Red Dust Rebellion",
+  "bgg": 322499
+ },
+ "UncontitionalSurrender": {
+  "titolo": "Unconditional Surrender!",
+  "bgg": 61487
+ },
+ "Combat-Commander-Europe": {
+  "titolo": "Combat Commander: Europe",
+  "bgg": 21050
+ },
+ "atlantic-chase-godot": {
+  "titolo": "Atlantic Chase",
+  "bgg": 251747
+ },
+ "Combat": {
+  "titolo": "Combat!",
+  "bgg": 253652
+ },
+ "Sunjuntsu": {
+  "titolo": "Senjutsu",
+  "bgg": 343900
+ },
+ "voyage-of-BSM-Pandora": {
+  "titolo": "Il Viaggio della B.S.M. Pandora",
+  "bgg": 2678
+ },
+ "world-Order": {
+  "titolo": "World Order",
+  "bgg": 403150
+ },
+ "Primal": {
+  "titolo": "Primal: The Awakening",
+  "bgg": 303731
+ },
+ "Dune": {
+  "titolo": "Dune: Imperium",
+  "bgg": null
+ },
+ "Iliad": {
+  "titolo": "Iliad",
+  "bgg": 21654
+ },
+ "Undaunted": {
+  "titolo": "Undaunted",
+  "bgg": 268864
+ },
+ "Eldritch-Horror": {
+  "titolo": "Eldritch Horror",
+  "bgg": 146021
+ },
+ "Stone-Age": {
+  "titolo": "Stone Age",
+  "bgg": 34635
+ },
+ "The-Gilded-Realms": {
+  "titolo": "The Gilded Realms",
+  "bgg": null
+ },
+ "Cthulhu": {
+  "titolo": "Il Richiamo di Cthulhu",
+  "bgg": null
+ },
+ "GURPS": {
+  "titolo": "GURPS",
+  "bgg": null
+ },
+ "Traduttore-moduli": {
+  "titolo": "Scriptorium",
+  "bgg": null
+ },
+ "Kingsburg": {
+  "titolo": "Kingsburg",
+  "bgg": 199966
+ },
+ "Race-for-the-Galaxy": {
+  "titolo": "Race for the Galaxy",
+  "bgg": 28143
+ },
+ "Space-Corps": {
+  "titolo": "Space Corps",
+  "bgg": null
+ },
+ "Churchill": {
+  "titolo": "Churchill",
+  "bgg": 132018
+ },
+ "Hitler-Reich": {
+  "titolo": "Hitler's Reich",
+  "bgg": 165186
+ },
+ "Burning-Banner": {
+  "titolo": "Burning Banners",
+  "bgg": 389820
+ },
+ "ECHOES": {
+  "titolo": "ECHOES",
+  "bgg": null
+ },
+ "Ambush": {
+  "titolo": "Ambush!",
+  "bgg": null
+ },
+ "BEAST": {
+  "titolo": "Beast",
+  "bgg": 281549
+ },
+ "WunderWaffen": {
+  "titolo": "WunderWaffen",
+  "bgg": 439684
+ },
+ "EL-GRANDE": {
+  "titolo": "El Grande",
+  "bgg": 93
+ },
+ "Mage-Knight": {
+  "titolo": "Mage Knight",
+  "bgg": 248562
+ },
+ "Zargos-Lords": {
+  "titolo": "Zargo's Lords",
+  "bgg": null
+ },
+ "MANILA": {
+  "titolo": "Manila",
+  "bgg": 5005
+ },
+ "Tindaya": {
+  "titolo": "Tindaya",
+  "bgg": null
+ },
+ "Clash-of-Cultures": {
+  "titolo": "Clash of Cultures",
+  "bgg": 299659
+ },
+ "Titans": {
+  "titolo": "Titans",
+  "bgg": 277080
+ },
+ "Awful-Green-Things": {
+  "titolo": "The Awful Green Things from Outer Space",
+  "bgg": 162
+ },
+ "Triplanetary": {
+  "titolo": "Triplanetary",
+  "bgg": 3637
+ },
+ "Elder-Scroll": {
+  "titolo": "The Elder Scrolls: Betrayal of the Second Era",
+  "bgg": 356080
+ },
+ "Timeless-Journey": {
+  "titolo": "Timeless Journeys",
+  "bgg": 388692
+ },
+ "Village": {
+  "titolo": "Village",
+  "bgg": 104006
+ },
+ "Principi-di-Firenze": {
+  "titolo": "I Principi di Firenze",
+  "bgg": 555
+ },
+ "Delta-vee": {
+  "titolo": "DeltaVee",
+  "bgg": 7982
+ },
+ "Rebellion": {
+  "titolo": "Rebellion",
+  "bgg": 187645
+ },
+ "Seven-Kingdom": {
+  "titolo": "Seven Kingdom",
+  "bgg": null
+ },
+ "The-Street": {
+  "titolo": "The Street",
+  "bgg": null
+ },
+ "Ghouls": {
+  "titolo": "Ghouls",
+  "bgg": 7760
+ },
+ "Cascadia": {
+  "titolo": "Cascadia",
+  "bgg": 295947
+ },
+ "Colosseum": {
+  "titolo": "Colosseum",
+  "bgg": 447850
+ },
+ "Starforce": {
+  "titolo": "StarForce",
+  "bgg": 2524
+ },
+ "Unmatched": {
+  "titolo": "Unmatched",
+  "bgg": null
+ },
+ "Battletech": {
+  "titolo": "BattleTech",
+  "bgg": null
+ },
+ "Outreach": {
+  "titolo": "Outreach",
+  "bgg": 3663
+ },
+ "Paleo": {
+  "titolo": "Paleo",
+  "bgg": 300531
+ },
+ "Star-Fleet-Battle": {
+  "titolo": "Star Fleet Battles",
+  "bgg": 1589
+ },
+ "StarSoldier": {
+  "titolo": "StarSoldier",
+  "bgg": 6215
+ },
+ "Who-Goes-There": {
+  "titolo": "Who Goes There?",
+  "bgg": 263178
+ },
+ "ARCS": {
+  "titolo": "Arcs",
+  "bgg": 359871
+ },
+ "Five-parsec-from-home": {
+  "titolo": "Five Parsecs from Home",
+  "bgg": 337864
+ },
+ "Fellowship": {
+  "titolo": "Il destino della Compagnia",
+  "bgg": 436217
+ },
+ "LOTR-DUEL": {
+  "titolo": "Il Signore degli Anelli – Il Duello",
+  "bgg": 4610
+ },
+ "Merchant-of-Venus": {
+  "titolo": "Merchant of Venus",
+  "bgg": 230
+ },
+ "Robinson-Crusoe": {
+  "titolo": "Robinson Crusoe",
+  "bgg": 121921
+ },
+ "Struggle-of-Empires": {
+  "titolo": "Struggle of Empires",
+  "bgg": 9625
+ },
+ "Febbre-da-Cavallo": {
+  "titolo": "Febbre da Cavallo",
+  "bgg": null
+ },
+ "Freedom-in-the-Galaxy": {
+  "titolo": "Freedom in the Galaxy",
+  "bgg": 1717
+ },
+ "Imperial-Struggle": {
+  "titolo": "Imperial Struggle",
+  "bgg": 206480
+ },
+ "Bang": {
+  "titolo": "BANG!",
+  "bgg": 3955
+ },
+ "Cucuzze": {
+  "titolo": "Cucuzze",
+  "bgg": null
+ },
+ "Flip7": {
+  "titolo": "Flip 7",
+  "bgg": null
+ },
+ "Hegemony": {
+  "titolo": "Hegemony",
+  "bgg": 321608
+ },
+ "Intent-to-kill": {
+  "titolo": "Intent to Kill",
+  "bgg": 409572
+ },
+ "Furia-di-Dracula": {
+  "titolo": "La Furia di Dracula",
+  "bgg": 181279
+ },
+ "New-Cold-War": {
+  "titolo": "New Cold War",
+  "bgg": 405994
+ },
+ "Primo-Ministro": {
+  "titolo": "Primo Ministro",
+  "bgg": 329563
+ },
+ "The-Resistance": {
+  "titolo": "The Resistance e Avalon",
+  "bgg": null
+ },
+ "Thesauros": {
+  "titolo": "Thesauros",
+  "bgg": 440885
+ },
+ "Third-Reich": {
+  "titolo": "Third Reich",
+  "bgg": 1563
+ },
+ "Blood-Clocktower": {
+  "titolo": "Blood on the Clocktower",
+  "bgg": 240980
+ },
+ "Downfall-Third-Reich": {
+  "titolo": "Downfall of the Third Reich",
+  "bgg": 345594
+ },
+ "Feed-the-Kraken": {
+  "titolo": "Feed the Kraken",
+  "bgg": null
+ },
+ "Lord-of-Hellas": {
+  "titolo": "Lords of Hellas",
+  "bgg": 222509
+ },
+ "Werewolf": {
+  "titolo": "Lupi Mannari per una Notte",
+  "bgg": null
+ },
+ "Cyclades": {
+  "titolo": "Cyclades",
+  "bgg": 380619
+ },
+ "Junta": {
+  "titolo": "Junta",
+  "bgg": 242
+ },
+ "Leaders": {
+  "titolo": "Leaders",
+  "bgg": null
+ },
+ "Cryptid": {
+  "titolo": "Cryptid",
+  "bgg": 246784
+ },
+ "Mistero-Abbazia": {
+  "titolo": "Il Mistero dell'Abbazia",
+  "bgg": 915
+ },
+ "Time-Agent": {
+  "titolo": "Time Agent",
+  "bgg": 311
+ },
+ "High-Frontier": {
+  "titolo": "High Frontier 4 All",
+  "bgg": 281655
+ },
+ "Eitorno-al-Fururo": {
+  "titolo": "Ritorno al Futuro",
+  "bgg": null
+ },
+ "Leaving-Earth": {
+  "titolo": "Leaving Earth",
+  "bgg": 173064
+ },
+ "Bios": {
+  "titolo": "Bios: Megafauna",
+  "bgg": 221769
+ },
+ "Dixit": {
+  "titolo": "Dixit",
+  "bgg": 39856
+ },
+ "Faraway": {
+  "titolo": "Faraway",
+  "bgg": 385761
+ },
+ "Coloni-di-Catan": {
+  "titolo": "I Coloni di Catan",
+  "bgg": 13
+ },
+ "ISS-Vanguard": {
+  "titolo": "ISS Vanguard",
+  "bgg": null
+ },
+ "Ultimo-Brindisi": {
+  "titolo": "L'Ultimo Brindisi",
+  "bgg": null
+ },
+ "VII-Legio": {
+  "titolo": "VII Legio",
+  "bgg": null
+ },
+ "Nemesis": {
+  "titolo": "Nemesis",
+  "bgg": null
+ },
+ "Family-Business": {
+  "titolo": "Family Business",
+  "bgg": null
+ },
+ "Too-Many-Bones": {
+  "titolo": "Too Many Bones",
+  "bgg": 192135
+ },
+ "Echoes-of-Time": {
+  "titolo": "Echoes of Time",
+  "bgg": 441850
+ },
+ "Ancien-Knowledge": {
+  "titolo": "Ancient Knowledge",
+  "bgg": 338093
+ },
+ "Castle-Combo": {
+  "titolo": "Castle Combo",
+  "bgg": 416851
+ },
+ "Eclipse": {
+  "titolo": "Eclipse",
+  "bgg": 246900
+ },
+ "Inferno": {
+  "titolo": "Inferno",
+  "bgg": null
+ },
+ "Mysterium": {
+  "titolo": "Mysterium",
+  "bgg": 181304
+ },
+ "Codenames": {
+  "titolo": "Nome in Codice",
+  "bgg": 178900
+ },
+ "Rattus": {
+  "titolo": "Rattus",
+  "bgg": 42452
+ },
+ "Advanced-Civilization": {
+  "titolo": "Advanced Civilization",
+  "bgg": 177
+ },
+ "Grand-Prix": {
+  "titolo": "Grand Prix e Thunder Alley",
+  "bgg": 163163
+ },
+ "Pax-Renaissance": {
+  "titolo": "Pax Renaissance",
+  "bgg": 308119
+ },
+ "Taboo": {
+  "titolo": "Taboo",
+  "bgg": 1111
+ },
+ "Citadel": {
+  "titolo": "Citadels",
+  "bgg": 205398
+ },
+ "Diplomacy": {
+  "titolo": "Diplomacy",
+  "bgg": 483
+ },
+ "Viandanti": {
+  "titolo": "Viandanti a Sud del Tigri",
+  "bgg": 350933
+ },
+ "7Wonder": {
+  "titolo": "7 Wonders",
+  "bgg": 68448
+ },
+ "Barbarian-Kings": {
+  "titolo": "Barbarian Kings",
+  "bgg": 3251
+ },
+ "Lord-of-the-RIng": {
+  "titolo": "La Guerra dell'Anello",
+  "bgg": 115746
+ },
+ "Arnak": {
+  "titolo": "Le Rovine Perdute di Arnak",
+  "bgg": 312484
+ },
+ "Mystery-Express": {
+  "titolo": "Mystery Express",
+  "bgg": 65907
+ },
+ "Revolution-": {
+  "titolo": "Revolution!",
+  "bgg": 34887
+ },
+ "War-and-Peace": {
+  "titolo": "War and Peace",
+  "bgg": null
+ },
+ "Detective-vs-Criminal": {
+  "titolo": "Detectives vs Criminals",
+  "bgg": 436577
+ },
+ "Napoleon-Last-Battles": {
+  "titolo": "Napoleon's Last Battles e Napoleon at War",
+  "bgg": 4230
+ },
+ "Republic-of-Rome": {
+  "titolo": "La Repubblica di Roma",
+  "bgg": 1513
+ },
+ "Case-della-Follia": {
+  "titolo": "Le Case della Follia",
+  "bgg": 205059
+ },
+ "Liftoff": {
+  "titolo": "Liftoff!",
+  "bgg": 2853
+ },
+ "Tainted-Grail": {
+  "titolo": "Tainted Grail",
+  "bgg": 264220
+ },
+ "Ticket-to-Ride": {
+  "titolo": "Ticket to Ride",
+  "bgg": 9209
+ },
+ "Arkham-Horror": {
+  "titolo": "Arkham Horror",
+  "bgg": 257499
+ },
+ "Flat-Top": {
+  "titolo": "Flat Top",
+  "bgg": 2529
+ },
+ "Inner-Sea": {
+  "titolo": "Ancient Civilizations of the Inner Sea",
+  "bgg": 220558
+ },
+ "Dragonquest": {
+  "titolo": "DragonQuest",
+  "bgg": 2006
+ },
+ "Omaha-beach": {
+  "titolo": "D-Day at Omaha Beach",
+  "bgg": null
+ },
+ "Enemy-Coast-Ahead": {
+  "titolo": "Enemy Coast Ahead",
+  "bgg": 142889
+ },
+ "Under-Falling-Skyes": {
+  "titolo": "Under Falling Skies",
+  "bgg": 306182
+ },
+ "Peloponnesian-war": {
+  "titolo": "Peloponnesian War",
+  "bgg": 279644
+ },
+ "Magic-Realm": {
+  "titolo": "Magic Realm",
+  "bgg": 22
+ },
+ "Citadel-of-Blood": {
+  "titolo": "Citadel of Blood",
+  "bgg": null
+ },
+ "Gloomhaven": {
+  "titolo": "Gloomhaven: Le Fauci del Leone",
+  "bgg": 291457
+ },
+ "Lands-of-Evershade": {
+  "titolo": "Lands of Evershade",
+  "bgg": null
+ },
+ "Spirit-Island": {
+  "titolo": "Spirit Island",
+  "bgg": null
+ }
+}
