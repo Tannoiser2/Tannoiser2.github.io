@@ -1,0 +1,27 @@
+# Fogli di prova dei dorsi della Libreria, pubblicati sul ramo «anteprima-dorsi». Solo a mano.
+name: Anteprima dei dorsi
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  anteprima:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Costruisce la ludoteca e i fogli dei dorsi
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          LUDOTECA_TOKEN: ${{ secrets.LUDOTECA_TOKEN }}
+          BGG_TOKEN: ${{ secrets.BGG_TOKEN }}
+        run: |
+          pip install --quiet pillow numpy rapidocr-onnxruntime || pip install --quiet pillow numpy || true
+          python3 strumenti/costruisci.py _site
+          python3 strumenti/anteprima_dorsi.py _site /tmp/anteprima
+      - name: Pubblica sul ramo anteprima-dorsi
+        run: |
+          cd /tmp/anteprima
+          git init -q -b anteprima-dorsi
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -A; git commit -qm "Anteprima dei dorsi"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}" anteprima-dorsi
