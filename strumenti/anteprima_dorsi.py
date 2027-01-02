@@ -37,6 +37,14 @@ for n in range(0, len(voci), COL * 2):
         dr.text((x + 4, y + H + 32), tipo, fill="#f3d58f" if tipo == "auto" else "#8fd3f3", font=font)
     nome = f"foglio{len(fogli) + 1:02d}.jpg"
     foglio.save(os.path.join(dest, nome), quality=82); fogli.append(nome)
+import shutil
+os.makedirs(os.path.join(dest, "copertine"), exist_ok=True)
+for g in giochi:
+    if g.get("img"):
+        src = os.path.join(sito, g["img"].split("?")[0])
+        if os.path.exists(src): shutil.copy(src, os.path.join(dest, "copertine", g["repo"] + ".webp"))
+json.dump({r["repo"]: {"titolo": r.get("titolo"), "bgg": (r.get("bgg") or {}).get("id")} for r in giochi},
+          open(os.path.join(dest, "giochi.json"), "w"), ensure_ascii=False, indent=1)
 json.dump({"mancano": mancano, "voci": [(r, t) for r, t, _ in voci], "fogli": fogli},
           open(os.path.join(dest, "elenco.json"), "w"), ensure_ascii=False, indent=1)
 print(f"{len(voci)} dorsi, {len(mancano)} senza dorso, {len(fogli)} fogli")
